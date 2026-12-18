@@ -1,0 +1,1898 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinuxMaster — Révision Administration Système Linux (Bachelor)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Consolas', 'Courier New', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+
+    /* 3D Flashcard Flip */
+    .perspective-1000 { perspective: 1000px; }
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-card-inner.is-flipped { transform: rotateY(180deg); }
+    .flip-card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flip-card-back { transform: rotateY(180deg); }
+
+    /* Subtle animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
+
+    /* Prose-like styling for module sheets */
+    .sheet-content h3 { font-size: 1.15rem; font-weight: 700; margin-top: 1.5rem; margin-bottom: 0.65rem; display: flex; align-items: center; gap: 0.5rem; }
+    .sheet-content p { margin-bottom: 0.75rem; line-height: 1.65; }
+    .sheet-content ul { list-style-type: disc; padding-left: 1.4rem; margin-bottom: 0.9rem; }
+    .sheet-content li { margin-bottom: 0.35rem; line-height: 1.6; }
+    .sheet-content code:not(pre code) {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85em;
+      padding: 0.12rem 0.38rem;
+      border-radius: 0.3rem;
+      background: rgba(16, 185, 129, 0.12);
+      color: #10b981;
+    }
+    html:not(.dark) .sheet-content code:not(pre code) {
+      background: rgba(5, 150, 105, 0.1);
+      color: #047857;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" class="fixed inset-0 z-30 bg-slate-950/70 backdrop-blur-sm hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
+
+  <!-- Layout Wrapper -->
+  <div class="min-h-screen flex">
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-72 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col">
+      <!-- Brand Header -->
+      <div class="h-16 px-5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-3 cursor-pointer" onclick="navigate('dashboard')">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center text-slate-950 font-mono font-bold text-sm shadow-lg shadow-emerald-500/20">
+            &gt;_
+          </div>
+          <div>
+            <div class="font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">LinuxMaster</div>
+            <div class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">Bachelor Systèmes &amp; Réseaux</div>
+          </div>
+        </div>
+        <button class="lg:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" onclick="toggleMobileSidebar(false)" aria-label="Fermer le menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Main Navigation Links -->
+      <nav class="flex-1 overflow-y-auto p-4 space-y-1.5" id="main-nav">
+        <button data-view="dashboard" onclick="navigate('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span>Tableau de bord</span>
+        </button>
+        <button data-view="modules" onclick="navigate('modules')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          <span>Fiches de Synthèse</span>
+          <span class="ml-auto text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">8</span>
+        </button>
+        <button data-view="flashcards" onclick="navigate('flashcards')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+          <span>Flashcards 3D</span>
+          <span class="ml-auto text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400" id="nav-fc-count">48</span>
+        </button>
+        <button data-view="quiz" onclick="navigate('quiz')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>Mode Quiz &amp; Examen</span>
+          <span class="ml-auto text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400" id="nav-quiz-count">42</span>
+        </button>
+        <button data-view="tools" onclick="navigate('tools')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>Calculateurs &amp; Outils</span>
+        </button>
+
+        <!-- Quick Progress Card in Sidebar -->
+        <div class="pt-5 mt-5 border-t border-slate-200 dark:border-slate-800">
+          <div class="p-3.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60">
+            <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+              <span class="text-slate-600 dark:text-slate-300">Progression globale</span>
+              <span id="sidebar-progress-pct" class="text-emerald-600 dark:text-emerald-400">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+              <div id="sidebar-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span id="sidebar-mod-count">0/8 modules</span>
+              <span id="sidebar-fc-mastered">0 flashcards</span>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Sidebar Footer: Theme & Reset -->
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        <button onclick="toggleTheme()" class="w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+          <span class="flex items-center gap-2">
+            <span id="theme-icon">🌙</span>
+            <span id="theme-label">Mode Sombre</span>
+          </span>
+          <span class="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 text-slate-500">Changer</span>
+        </button>
+        <button onclick="openResetModal()" class="w-full flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          <span>Réinitialiser ma progression</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0 lg:pl-72">
+      <!-- Top Header with Global Search -->
+      <header class="sticky top-0 z-20 h-16 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 flex items-center gap-4">
+        <button class="lg:hidden p-2 -ml-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" onclick="toggleMobileSidebar(true)" aria-label="Ouvrir le menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+
+        <!-- Global Search Bar -->
+        <div class="relative flex-1 max-w-xl">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+          <input
+            id="global-search"
+            type="text"
+            placeholder="Rechercher une commande, notion, module (ex: chmod, mdadm, ssh-agent, SGID, umask...)"
+            class="w-full pl-10 pr-9 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all"
+            oninput="handleGlobalSearch(this.value)"
+            onfocus="handleGlobalSearch(this.value)"
+          />
+          <button id="clear-search-btn" onclick="clearGlobalSearch()" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+
+          <!-- Search Results Dropdown -->
+          <div id="search-results" class="hidden absolute left-0 right-0 mt-2 max-h-96 overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-50 divide-y divide-slate-100 dark:divide-slate-800"></div>
+        </div>
+
+        <!-- Quick Action Button -->
+        <button onclick="startQuickExam()" class="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-500/20 transition-colors shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span>Examen Blanc</span>
+        </button>
+      </header>
+
+      <!-- Dynamic Main View -->
+      <main id="app-content" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto animate-fade-in"></main>
+    </div>
+  </div>
+
+  <!-- Custom Reset Confirmation Modal (No native confirm()) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl animate-fade-in">
+      <div class="flex items-center gap-3 text-rose-600 dark:text-rose-400 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/60 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white">Réinitialiser la progression ?</h3>
+      </div>
+      <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">
+        Cette action effacera vos modules maîtrisés, l'état de vos flashcards et vos meilleurs scores aux quiz enregistrés localement.
+      </p>
+      <div class="flex items-center justify-end gap-3">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">Annuler</button>
+        <button onclick="confirmResetProgress()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white transition-colors">Oui, tout effacer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-emerald-600 text-white text-sm font-medium shadow-xl transition-all">
+    <svg class="w-4 h-4 text-emerald-400 dark:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+    <span id="toast-msg">Copié dans le presse-papiers !</span>
+  </div>
+
+<script>
+/* ============================================================================
+   1. DONNÉES PÉDAGOGIQUES COMPLÈTES (8 MODULES, 48 FLASHCARDS, 42 QUIZ, MEMO)
+   ============================================================================ */
+
+const MODULES = [
+  {
+    id: 1,
+    code: 'MOD-01',
+    title: 'Fondamentaux Linux, Shell Bash & Aide',
+    short: 'Historique Unix/GNU, Bash, variables, globs, quoting, opérateurs & man.',
+    color: 'emerald',
+    keywords: 'unix posix gnu gpl bsd linus torvalds minix bash history path which alias glob quoting && || ; man whatis apropos info whereis locate',
+    content: `
+      <h3>📜 Historique Unix, GNU &amp; Linux</h3>
+      <ul>
+        <li><strong>Unix (1969)</strong> : créé par <strong>Dennis Ritchie &amp; Ken Thompson</strong> (Bell Labs / AT&amp;T). Système multi-tâche et multi-utilisateur respectant la norme <strong>POSIX</strong>.</li>
+        <li><strong>Projet GNU &amp; FSF</strong> : fondé par <strong>Richard Stallman</strong> (MIT) sous licence <strong>GPL</strong> (4 libertés fondamentales : exécuter, étudier/adapter, redistribuer, améliorer/publier). Différence avec <strong>BSD</strong> : l'auteur reste propriétaire mais les modifications sont libres.</li>
+        <li><strong>Linux (1991)</strong> : <strong>Linus Torvalds</strong> démarre sur Minix (Andrew Tanenbaum) et crée le <strong>noyau Linux</strong>. Le système complet s'appelle <strong>GNU/Linux</strong> (noyau + outils GNU + gestionnaire de paquets).</li>
+      </ul>
+
+      <h3>💻 Prompt, Shells &amp; Historique</h3>
+      <p>Prompt standard : <code>[sysadmin@localhost ~]</code> (utilisateur @ hôte, répertoire courant <code>~</code> = Home Directory). Principaux shells : <code>sh</code>, <code>bash</code>, <code>ksh</code>, <code>csh</code>, <code>zsh</code>, <code>tcsh</code>, <code>ash</code>. Structure : <code>commande [options] [arguments]</code>.</p>
+      <div class="code-block" data-code="history 5       # Affiche les 5 dernières commandes
+!!              # Ré-exécute la dernière commande
+!3              # Exécute la commande n°3 de l'historique
+!-5             # Exécute la 5e commande en partant du bas
+!ls             # Exécute la commande ls la plus récente
+echo $HISTSIZE  # Taille de l'historique (sauvé dans ~/.bash_history)"></div>
+
+      <h3>🔧 Variables, PATH &amp; Alias</h3>
+      <ul>
+        <li><code>echo $PATH</code> : liste des répertoires parcourus par le shell pour trouver les commandes (sinon <em>command not found</em>).</li>
+        <li><code>which date</code> : affiche le chemin absolu d'une commande exécutée.</li>
+        <li><code>alias lh='ls -Shl'</code> : raccourci valable <strong>uniquement dans le shell courant</strong>. Pour rendre une variable ou un alias <strong>persistant</strong>, l'ajouter dans <code>~/.bashrc</code>.</li>
+      </ul>
+
+      <h3>🎯 Globbing, Quoting &amp; Opérateurs de contrôle</h3>
+      <div class="overflow-x-auto my-3">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="bg-slate-100 dark:bg-slate-800 text-left">
+              <th class="p-2.5 border border-slate-200 dark:border-slate-700">Mécanisme</th>
+              <th class="p-2.5 border border-slate-200 dark:border-slate-700">Syntaxe</th>
+              <th class="p-2.5 border border-slate-200 dark:border-slate-700">Comportement exact</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700 font-semibold">Globs</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>*</code>, <code>?</code>, <code>[a-d]</code>, <code>[!DP]</code></td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>*</code> = 0 ou + car., <code>?</code> = exactement 1 car., <code>[]</code> = liste/intervalle ASCII, <code>!</code> = négation.</td></tr>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700 font-semibold">Simple quote</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>'texte $VAR'</code></td><td class="p-2.5 border border-slate-200 dark:border-slate-700">Bloque <strong>TOUTE</strong> interprétation (globs, variables, substitutions).</td></tr>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700 font-semibold">Double quote</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>"texte $VAR"</code></td><td class="p-2.5 border border-slate-200 dark:border-slate-700">Bloque les globs, mais <strong>autorise</strong> <code>$VAR</code> et la substitution.</td></tr>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700 font-semibold">Back quote</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>&#96;date&#96;</code></td><td class="p-2.5 border border-slate-200 dark:border-slate-700">Substitution de commande (exécute la commande à l'intérieur).</td></tr>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700 font-semibold">Contrôle</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>;</code> / <code>&amp;&amp;</code> / <code>||</code></td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>;</code> séquentiel, <code>&amp;&amp;</code> si succès (exit 0), <code>||</code> si échec (exit != 0).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>📚 Documentation &amp; Localisation</h3>
+      <p>Les <strong>man pages</strong> comportent 9 sections : <strong>1</strong> (commandes utilisateur), <strong>5</strong> (formats de fichiers ex : <code>man 5 passwd</code>), <strong>8</strong> (administration root). Recherche : <code>man -f</code> (= <code>whatis</code>) et <code>man -k</code> (= <code>apropos</code>). Autres aides : <code>info</code> / <code>pinfo</code>, <code>--help</code>, <code>/usr/share/doc</code>, <code>whereis</code>, <code>locate -c -b "\passwd"</code>.</p>
+
+      <div class="mt-4 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-sm">
+        <strong class="text-amber-600 dark:text-amber-400">⚠️ Piège d'examen :</strong> Dans les brackets <code>[]</code>, l'intervalle suit l'ordre de la <strong>table ASCII</strong> : <code>[0-9]</code> fonctionne, mais <code>[9-0]</code> ou <code>[d-a]</code> sont invalides !
+      </div>
+    `
+  },
+  {
+    id: 2,
+    code: 'MOD-02',
+    title: 'Arborescence, Fichiers, Flux, Filtres & Regex',
+    short: 'Chemins, ls/cp/mv/rm, redirections STDIN/OUT/ERR, pipes, find, grep, sort, cut, wc & regex.',
+    color: 'cyan',
+    keywords: 'pwd cd ls cp mv rm rmdir mkdir touch less more head tail pipe nl stdin stdout stderr /dev/null find sort wc cut grep regex xargs',
+    content: `
+      <h3>📁 Navigation &amp; Gestion de fichiers</h3>
+      <ul>
+        <li>Linux est <strong>sensible à la casse</strong> et repose sur une racine unique <code>/</code>. Chemin absolu (commence par <code>/</code>) vs relatif (<code>.</code> courant, <code>..</code> parent, <code>~</code> home).</li>
+        <li><code>ls</code> : <code>-a</code> (cachés commençant par <code>.</code>), <code>-l</code> (7 champs : type <code>-</code>/<code>d</code>/<code>l</code>, permissions, liens durs, proprio, groupe, taille, date, nom), <code>-h</code> (lisible), <code>-R</code> (récursif), <code>-S</code> (taille), <code>-t</code> (date), <code>-r</code> (inversé), <code>--full-time</code>, <code>-d</code> (affiche le dossier lui-même et non son contenu avec un glob).</li>
+        <li><code>cp -i -v -n -r</code> (écrase par défaut sans <code>-i</code>/<code>-n</code> ; <code>-r</code> requis pour dossiers) ; <code>mv -i -n -v</code> (déplace dossiers <strong>sans</strong> <code>-r</code> et renomme) ; <code>touch</code> (crée fichier vide / MAJ date) ; <code>rm -i -r</code> (pas de corbeille !) ; <code>rmdir</code> (dossier vide) ; <code>mkdir</code>.</li>
+      </ul>
+
+      <h3>🔀 Flux, Pipes &amp; Redirections</h3>
+      <div class="code-block" data-code="ls /etc | head -n 5                 # Pipe : sortie de ls -> entrée de head
+head -n -3 fichier                  # Tout SAUF les 3 dernières lignes
+tail -n +22 /etc/passwd             # À partir de la ligne 22 jusqu'à la fin
+tail -f /var/log/syslog             # Suivi en temps réel des logs
+tr 'a-z' 'A-Z' < input.txt > out    # STDIN (<) et STDOUT (>, écrase ; >> ajoute)
+find /etc -name hosts 2>/dev/null   # STDERR (canal 2) envoyé à la poubelle
+ls /fake /etc &> all.txt            # STDOUT + STDERR ensemble (&>)"></div>
+
+      <h3>🔍 Filtres puissants &amp; Expressions Régulières</h3>
+      <ul>
+        <li><code>find /chemin [critères]</code> : <code>-name</code>, <code>-iname</code> (insensible casse), <code>-size +100M</code> (<code>c</code>, <code>k</code>, <code>M</code>, <code>G</code>), <code>-type f/d</code>, <code>-user</code>, <code>-group</code>, <code>-maxdepth 1</code>, <code>-mmin 10</code>, <code>-ls</code>, <code>-perm</code>. Plusieurs critères = ET logique.</li>
+        <li><code>sort -t: -n -r -k3 fichier</code> (séparateur <code>:</code>, tri numérique inversé sur champ 3).</li>
+        <li><code>wc</code> : <code>-l</code> (lignes), <code>-w</code> (mots), <code>-c</code> (octets). <code>cut -d: -f1,5-7</code> (colonnes) ou <code>-c1-11</code> (positions).</li>
+        <li><code>grep</code> : <code>--color</code>, <code>-c</code> (compte), <code>-n</code> (numéros de ligne), <code>-v</code> (inverse), <code>-l</code> (noms fichiers), <code>-i</code> (casse), <code>-w</code> (mot entier), <code>-q</code> (silencieux pour scripts).</li>
+        <li><strong>Regex Basiques</strong> : <code>.</code> (1 car.), <code>[]</code> / <code>[^]</code>, <code>*</code> (0 ou +), <code>^</code> (début ligne), <code>$</code> (fin ligne), <code>\</code> (échappement).<br><strong>Regex Étendues (<code>grep -E</code>)</strong> : <code>?</code> (0 ou 1), <code>+</code> (1 ou +), <code>|</code> (OU logique).</li>
+      </ul>
+
+      <div class="mt-4 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-sm">
+        <strong class="text-amber-600 dark:text-amber-400">💡 Astuce Sysadmin :</strong> Entourez toujours vos expressions régulières de <strong>simples quotes</strong> (<code>grep -E 'gray|grey' fic</code>) pour éviter que le shell n'interprète les caractères spéciaux avant <code>grep</code>.
+      </div>
+    `
+  },
+  {
+    id: 3,
+    code: 'MOD-03',
+    title: 'Scripting Bash, Matériel & Gestion des Paquets',
+    short: 'Shebang, conditions if/test, boucles while/for/case, inventaire hardware, apt/dpkg & yum/rpm.',
+    color: 'violet',
+    keywords: 'shebang bash nano vim read $? exit if elif fi test -e -f -d -eq -ne -lt -gt while for case break arch lscpu dmidecode free lspci lsusb fdisk gdisk mbr gpt apt dpkg yum rpm',
+    content: `
+      <h3>📝 Scripting Bash</h3>
+      <ul>
+        <li><strong>Shebang</strong> en ligne 1 : <code>#!/bin/bash</code>. Rendre exécutable : <code>chmod +x script.sh</code> puis <code>./script.sh</code>.</li>
+        <li>Éditeurs : <code>nano</code> (<code>Ctrl+O</code> sauver, <code>Ctrl+X</code> quitter, <code>Ctrl+W</code> chercher) et <code>vi</code>/<code>vim</code> (<code>vimtutor</code>).</li>
+        <li><strong>Variables</strong> : <strong>jamais d'espace</strong> autour du <code>=</code> (<code>ANIMAL="penguin"</code>). Saisie : <code>read VAR</code>. Paramètres : <code>$0</code> (nom script), <code>$1..$9</code> (arguments), <code>$#</code> (nb args), <code>$*</code> (liste).</li>
+        <li><strong>Codes retour</strong> : <code>$?</code> contient le code de sortie de la dernière commande (<code>0</code> = succès, <code>1..255</code> = erreur).</li>
+      </ul>
+
+      <div class="code-block" data-code="#!/bin/bash
+if [ $# -eq 0 ]; then
+  echo &quot;Usage: $0 <dossier>&quot;
+  exit 1
+elif [ -d &quot;$1&quot; ]; then
+  echo &quot;Le dossier $1 existe.&quot;
+  exit 0
+else
+  echo &quot;Introuvable&quot;
+  exit 2
+fi"></div>
+
+      <ul>
+        <li><strong>Tests <code>[ ... ]</code></strong> : fichiers (<code>-e</code> existe, <code>-f</code> fichier, <code>-d</code> dossier, <code>-r/-w/-x</code>, <code>-s</code> non vide), chaînes (<code>-z</code> vide, <code>-n</code> non vide, <code>=</code>, <code>!=</code> avec guillemets), nombres (<code>-eq</code>, <code>-ne</code>, <code>-lt</code>, <code>-gt</code>, <code>-le</code>, <code>-ge</code>), logique (<code>-a</code> ET, <code>-o</code> OU, <code>!</code> NON).</li>
+        <li><strong>Boucles</strong> : <code>while [ cond ]; do ... done</code>, <code>for var in a b c; do ... done</code>, <code>case $var in motif) ... ;; *) ... ;; esac</code>, <code>break</code>.</li>
+      </ul>
+
+      <h3>🖥️ Inventaire Matériel &amp; Disques</h3>
+      <ul>
+        <li>CPU : <code>arch</code>, <code>lscpu</code>, <code>/proc/cpuinfo</code>. Carte mère/BIOS : <code>dmidecode</code> (SMBIOS). RAM : <code>free -m</code> / <code>free -g</code>.</li>
+        <li>Bus : <code>lspci -nn</code> (affiche <code>[vendor:device]</code>), <code>lspci -d vendor:device</code>, <code>lsusb -v</code>, <code>lshal</code> (daemon <code>hald</code>).</li>
+        <li>Disques : <strong>MBR</strong> (<code>fdisk</code>) vs <strong>GPT</strong> (&gt; 2 To, plus de partitions, <code>gdisk</code> / <code>parted</code>). Nommage <code>/dev/hd*</code> (IDE) vs <code>/dev/sd*</code> (SATA/SCSI/USB, ex <code>/dev/sda1</code>).</li>
+      </ul>
+
+      <h3>📦 Gestion des Paquets : Debian (.deb) vs Red Hat (.rpm)</h3>
+      <div class="overflow-x-auto my-3">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="bg-slate-100 dark:bg-slate-800 text-left">
+              <th class="p-2.5 border border-slate-200 dark:border-slate-700">Action</th>
+              <th class="p-2.5 border border-slate-200 dark:border-slate-700">Debian / Ubuntu (<code>apt</code> / <code>dpkg</code>)</th>
+              <th class="p-2.5 border border-slate-200 dark:border-slate-700">Red Hat / CentOS (<code>yum</code> / <code>rpm</code>)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700">Installer / Supprimer</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>apt-get install</code> / <code>remove</code> / <code>--purge remove</code></td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>yum install</code> / <code>yum remove</code></td></tr>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700">Lister les paquets installés</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>dpkg -l</code></td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>rpm -qa</code></td></tr>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700">Fichiers d'un paquet</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>dpkg -L paquet</code></td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>rpm -ql paquet</code></td></tr>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700">À quel paquet appartient un fichier ?</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>dpkg -S /chemin/fichier</code></td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>rpm -qf /chemin/fichier</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    `
+  },
+  {
+    id: 4,
+    code: 'MOD-04',
+    title: 'Utilisateurs, Groupes & Permissions Basiques (UGO)',
+    short: 'adduser, usermod, /etc/passwd, UID 0 de secours, chmod/chown/chgrp & règles de suppression.',
+    color: 'blue',
+    keywords: 'adduser groupadd usermod passwd shadow group uid gid chmod chown chgrp ugo 777 suppression repertoire parent',
+    content: `
+      <h3>👥 Gestion des Comptes &amp; Groupes</h3>
+      <ul>
+        <li>Fichiers clés : <code>/etc/passwd</code> (<code>login:x:UID:GID:comment:home:shell</code>), <code>/etc/shadow</code> (empreintes mots de passe), <code>/etc/group</code>.</li>
+        <li>Commandes essentielles :</li>
+      </ul>
+      <div class="code-block" data-code="adduser visiteur                                # Crée un compte interactivement
+groupadd moderateur                             # Crée un groupe dédié
+usermod -aG moderateur sio                      # Ajoute sio au groupe secondaire (-aG !)
+usermod -d /home/equipe_info/sio -m sio         # Change le HOME et déplace le contenu (-m)"></div>
+
+      <div class="mt-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-sm">
+        <strong class="text-amber-600 dark:text-amber-400">⚠️ Pièges classiques :</strong>
+        <ul class="mt-1 mb-0">
+          <li>Un ajout de groupe ne prend effet qu'après <strong>fermeture et réouverture de session</strong> de l'utilisateur !</li>
+          <li><strong>Compte root de secours sans sudo</strong> : dans <code>/etc/passwd</code>, c'est l'<strong>UID 0</strong> (et GID 0) qui confère les droits de <code>root</code>, pas le nom du login.</li>
+        </ul>
+      </div>
+
+      <h3>🔐 Permissions UGO (User, Group, Others)</h3>
+      <p>Valeurs octales : <code>r = 4</code> (lecture / lister un dossier), <code>w = 2</code> (écriture / créer ou supprimer dans un dossier), <code>x = 1</code> (exécution / traverser un dossier avec <code>cd</code>). Commandes : <code>chmod</code>, <code>chown proprio:groupe</code>, <code>chgrp groupe</code>.</p>
+      <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-sm">
+        <strong class="text-rose-600 dark:text-rose-400">🚨 Règle d'or Linux :</strong> La création et la suppression d'un fichier dépendent des droits <code>w</code> et <code>x</code> sur le <strong>répertoire parent</strong>, et NON des permissions du fichier ! Placer <code>777</code> sur <code>/partage/documents</code> permet à <code>visiteur</code> de supprimer un fichier appartenant pourtant à <code>sio</code>.
+      </div>
+    `
+  },
+  {
+    id: 5,
+    code: 'MOD-05',
+    title: 'Droits Avancés (SUID/SGID/Sticky), umask, Attributs & ACL',
+    short: 'Notation 4 chiffres, s/t vs S/T, cp vs mv en SGID, umask, chattr +i/+a, setfacl/getfacl.',
+    color: 'amber',
+    keywords: 'suid sgid sticky bit 4000 2000 1000 3770 passwd chfn wall /tmp umask 022 002 027 077 chattr lsattr +i +a acl setfacl getfacl',
+    content: `
+      <h3>🛡️ SUID, SGID &amp; Sticky Bit (4e chiffre octal)</h3>
+      <div class="overflow-x-auto my-3">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="bg-slate-100 dark:bg-slate-800 text-left">
+              <th class="p-2.5 border border-slate-200 dark:border-slate-700">Droit</th>
+              <th class="p-2.5 border border-slate-200 dark:border-slate-700">Octal / Cmd</th>
+              <th class="p-2.5 border border-slate-200 dark:border-slate-700">Effet Fichier</th>
+              <th class="p-2.5 border border-slate-200 dark:border-slate-700">Effet Dossier</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700 font-semibold">SUID</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>4</code> / <code>u+s</code></td><td class="p-2.5 border border-slate-200 dark:border-slate-700">Exécuté avec l'identité du propriétaire (ex: <code>/usr/bin/passwd</code>, <code>chfn</code>). Ignoré sur scripts <code>.sh/.py</code>.</td><td class="p-2.5 border border-slate-200 dark:border-slate-700">Aucun effet sous Linux.</td></tr>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700 font-semibold">SGID</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>2</code> / <code>g+s</code></td><td class="p-2.5 border border-slate-200 dark:border-slate-700">Exécuté avec le groupe du fichier (ex: <code>crontab</code>, <code>chage</code> ; retiré de <code>wall</code> sur Debian récent).</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><strong>Héritage auto</strong> du groupe parent + propagation du SGID aux sous-dossiers.</td></tr>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700 font-semibold">Sticky Bit</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>1</code> / <code>+t</code></td><td class="p-2.5 border border-slate-200 dark:border-slate-700">Obsolète / ignoré.</td><td class="p-2.5 border border-slate-200 dark:border-slate-700">Seuls le <strong>proprio du fichier</strong>, le <strong>proprio du dossier</strong> ou <strong>root</strong> peuvent supprimer/renommer (ex: <code>/tmp</code> en <code>1777</code>).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ul>
+        <li><strong>Minuscule (<code>s</code>/<code>t</code>) vs Majuscule (<code>S</code>/<code>T</code>)</strong> : minuscule = droit <code>x</code> actif en dessous (normal) ; majuscule = droit <code>x</code> <strong>absent</strong> (ex: <code>drwxrws--T</code> = <code>3770</code>).</li>
+        <li><strong>Piège <code>cp</code> vs <code>mv</code> dans un dossier SGID</strong> : <code>cp</code> crée un nouveau fichier qui hérite du groupe du dossier SGID ; <code>mv</code> sur la même partition déplace l'inode existant et <strong>conserve son groupe primaire d'origine</strong> !</li>
+        <li><strong>Audit sécurité</strong> : <code>find / -perm -4000 2&gt;/dev/null</code> (SUID) et <code>find / -perm -2000 2&gt;/dev/null</code> (SGID). Ne jamais poser de SUID sur <code>vim</code>, <code>find</code>, <code>python</code> ou <code>cp</code> (élévation de privilèges).</li>
+      </ul>
+
+      <h3>🎭 Umask, Attributs (<code>chattr</code>) &amp; ACL (<code>setfacl</code>)</h3>
+      <ul>
+        <li><strong><code>umask</code></strong> : masque soustractif sur <code>777</code> (dossier) et <code>666</code> (fichier, jamais <code>x</code>). Ex : <code>022</code> → 755/644, <code>002</code> → 775/664, <code>027</code> → 750/640, <code>077</code> → 700/600.</li>
+        <li><strong>Attributs étendus</strong> (<code>lsattr</code> / <code>chattr</code>) : <code>chattr +i fichier</code> (immuable : impossible à supprimer/modifier même par root) ; <code>chattr +a fichier</code> (<em>append-only</em> : ajout en fin de fichier uniquement via <code>&gt;&gt;</code>).</li>
+        <li><strong>ACL</strong> (<code>getfacl</code> / <code>setfacl</code>) : gestion fine multi-utilisateurs/groupes. Restreindre les droits UGO classiques (<code>group</code>/<code>other</code>) pour que les ACL gardent leur sens.</li>
+      </ul>
+      <div class="code-block" data-code="sudo chattr +i /partage/divers/bonnes_pratiques     # Immuable
+sudo chattr +a /partage/divers/pot_de_depart        # Ajout uniquement (>>)
+sudo setfacl -m g:srvinfo:rwx /home/visiteur        # Ajoute groupe srvinfo en rwx
+sudo setfacl -m u:visiteur:--- /partage             # Retire tout droit à visiteur
+getfacl /partage                                    # Affiche les ACL"></div>
+    `
+  },
+  {
+    id: 6,
+    code: 'MOD-06',
+    title: 'Inodes, Liens Symboliques & Liens Durs',
+    short: 'Fonctionnement interne des inodes, soft links (ln -s), hard links (ln), pièges et bascule de version.',
+    color: 'teal',
+    keywords: 'inode lien symbolique soft link symlink lien dur hard link ln -s ln -sfn ls -li stat readlink unlink xtype samefile',
+    content: `
+      <h3>🧬 Qu'est-ce qu'un Inode ?</h3>
+      <p>Sous Linux, un fichier est séparé en deux : son <strong>nom</strong> (dans le répertoire) et son <strong>inode</strong> (fiche d'identité technique : permissions, proprio, taille, dates, compteur de liens, pointeurs vers les blocs de données). L'inode <strong>ne contient jamais le nom du fichier</strong>.</p>
+
+      <div class="overflow-x-auto my-3">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="bg-slate-100 dark:bg-slate-800 text-left">
+              <th class="p-2.5 border border-slate-200 dark:border-slate-700">Critère</th>
+              <th class="p-2.5 border border-slate-200 dark:border-slate-700">Lien Symbolique (<code>ln -s</code>)</th>
+              <th class="p-2.5 border border-slate-200 dark:border-slate-700">Lien Dur (<code>ln</code>)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700 font-semibold">Cibles autorisées</td><td class="p-2.5 border border-slate-200 dark:border-slate-700">Fichiers <strong>ET</strong> répertoires</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><strong>Fichiers réguliers uniquement</strong> (interdit sur dossiers : évite boucles infinies)</td></tr>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700 font-semibold">Multi-partitions</td><td class="p-2.5 border border-slate-200 dark:border-slate-700">Oui</td><td class="p-2.5 border border-slate-200 dark:border-slate-700">Non (même partition obligatoire)</td></tr>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700 font-semibold">Inode &amp; Compteur</td><td class="p-2.5 border border-slate-200 dark:border-slate-700">Inode différent, type <code>l</code>, droits <code>777</code> factices</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><strong>Même inode</strong>, compteur de liens incrémenté (<code>+1</code>)</td></tr>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700 font-semibold">Cible supprimée / déplacée</td><td class="p-2.5 border border-slate-200 dark:border-slate-700">Lien cassé (orphelin)</td><td class="p-2.5 border border-slate-200 dark:border-slate-700">Données intactes tant que compteur &gt; 0 (mais <strong>PAS un backup</strong> !)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-block" data-code="ln -s /opt/app/v1.0 /opt/app/current      # Privilégier les chemins absolus
+ln -sfn /opt/app/v2.0 /opt/app/current    # Bascule atomique de version
+ls -li                                    # Affiche numéros d'inodes et compteurs
+readlink -f /opt/app/current              # Résout la cible réelle
+find /chemin -xtype l                     # Trouve les liens symboliques cassés
+find /chemin -samefile fichier.txt        # Retrouve tous les liens durs du même inode"></div>
+
+      <div class="mt-4 p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-sm">
+        <strong class="text-rose-600 dark:text-rose-400">🚨 Piège critique :</strong> Pour supprimer un lien symbolique pointant vers un dossier, utilisez <code>rm mon_lien</code> ou <code>unlink mon_lien</code> <strong>SANS slash <code>/</code> final</strong> ! Jamais <code>rm -rf mon_lien/</code> sous peine de vider le vrai répertoire cible.
+      </div>
+    `
+  },
+  {
+    id: 7,
+    code: 'MOD-07',
+    title: 'SSH & Transfert Sécurisé SCP',
+    short: 'sshd_config, sshd -t, clés Ed25519, passphrase, ssh-agent/ssh-add & options scp.',
+    color: 'sky',
+    keywords: 'ssh sshd_config ssh_config port 22 222 2222 permitrootlogin pubkeyauthentication passwordauthentication sshd -t ssh-keygen ed25519 ssh-copy-id authorized_keys known_hosts passphrase ssh-agent ssh-add scp -P -p -r -v -q',
+    content: `
+      <h3>🔒 Configuration du Serveur SSH</h3>
+      <p>SSH écoute par défaut sur <strong>TCP 22</strong>. Fichier serveur : <code>/etc/ssh/sshd_config</code> (à ne pas confondre avec le client <code>/etc/ssh/ssh_config</code>).</p>
+      <div class="code-block" data-code="# Directives essentielles dans /etc/ssh/sshd_config :
+Port 2222
+PermitRootLogin no
+PubkeyAuthentication yes
+PasswordAuthentication no
+
+# Procédure sécurisée (évite de se bloquer dehors) :
+sudo sshd -t                   # 1. Tester la syntaxe avant d'appliquer
+sudo systemctl reload ssh      # 2. Recharger sans couper les sessions actives"></div>
+
+      <h3>🔑 Clés Asymétriques, Passphrase &amp; ssh-agent</h3>
+      <ul>
+        <li><strong>Authenticité du serveur</strong> : vérifiée via l'empreinte (<em>fingerprint</em>) enregistrée dans <code>~/.ssh/known_hosts</code> (prévient l'usurpation / Man-in-the-Middle).</li>
+        <li><strong>Paire de clés</strong> générée sur le <strong>client</strong> avec <code>ssh-keygen -t ed25519</code> dans <code>~/.ssh/</code> :
+          <ul>
+            <li><strong>Clé privée</strong> (<code>id_ed25519</code>) : permissions <code>600</code>, reste strictement locale, jamais partagée.</li>
+            <li><strong>Clé publique</strong> (<code>id_ed25519.pub</code>) : déployée dans <code>~/.ssh/authorized_keys</code> du serveur via <code>ssh-copy-id -p 2222 user@ip</code>.</li>
+          </ul>
+        </li>
+        <li><strong>Passphrase</strong> : chiffre la clé privée sur le disque local (jamais envoyée au serveur, distincte du mot de passe Linux). Pour ne pas la retaper : mise en cache en RAM avec <code>eval $(ssh-agent)</code> puis <code>ssh-add</code>.</li>
+      </ul>
+
+      <h3>📦 Transfert Sécurisé avec SCP</h3>
+      <div class="code-block" data-code="scp -P 2222 -p -r ./dossier rootsio@192.168.1.10:/home/rootsio/   # Local -> Distant
+scp -P 2222 rootsio@192.168.1.10:/var/log/syslog ./               # Distant -> Local"></div>
+      <ul>
+        <li><code>-P</code> (<strong>MAJUSCULE</strong>) : port personnalisé (contrairement à <code>ssh -p</code> en minuscule !).</li>
+        <li><code>-p</code> (minuscule) : <em>preserve</em> (conserve permissions et dates). <code>-r</code> : récursif (dossiers). <code>-q</code> : silencieux. <code>-v</code> (minuscule) : verbose / debug.</li>
+      </ul>
+    `
+  },
+  {
+    id: 8,
+    code: 'MOD-08',
+    title: 'Stockage Avancé — RAID Logiciel & LVM',
+    short: 'RAID 0/1/5/01/10, parité XOR, disque Spare, mdadm, architecture PV/VG/LV & resize2fs.',
+    color: 'rose',
+    keywords: 'raid 0 1 5 01 10 striping mirroring parite xor spare mdadm mdstat lvm lvm2 pv vg lv pvcreate vgcreate lvcreate vgextend lvextend lvreduce resize2fs',
+    content: `
+      <h3>💾 Niveaux RAID (N disques actifs, C = taille du plus petit disque)</h3>
+      <div class="overflow-x-auto my-3">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="bg-slate-100 dark:bg-slate-800 text-left">
+              <th class="p-2.5 border border-slate-200 dark:border-slate-700">Niveau</th>
+              <th class="p-2.5 border border-slate-200 dark:border-slate-700">Min</th>
+              <th class="p-2.5 border border-slate-200 dark:border-slate-700">Capacité utile</th>
+              <th class="p-2.5 border border-slate-200 dark:border-slate-700">Tolérance panne</th>
+              <th class="p-2.5 border border-slate-200 dark:border-slate-700">Perte</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700 font-semibold">RAID 0 (Striping)</td><td class="p-2.5 border border-slate-200 dark:border-slate-700">2</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>N × C</code></td><td class="p-2.5 border border-slate-200 dark:border-slate-700">0 (tout perdu)</td><td class="p-2.5 border border-slate-200 dark:border-slate-700">0%</td></tr>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700 font-semibold">RAID 1 (Mirroring)</td><td class="p-2.5 border border-slate-200 dark:border-slate-700">2</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>C</code></td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>N - 1</code></td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>1 - 1/N</code></td></tr>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700 font-semibold">RAID 5 (Parité XOR)</td><td class="p-2.5 border border-slate-200 dark:border-slate-700">3</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>(N - 1) × C</code></td><td class="p-2.5 border border-slate-200 dark:border-slate-700">1 disque</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>1/N</code></td></tr>
+            <tr><td class="p-2.5 border border-slate-200 dark:border-slate-700 font-semibold">RAID 01 / 10</td><td class="p-2.5 border border-slate-200 dark:border-slate-700">4 (pair)</td><td class="p-2.5 border border-slate-200 dark:border-slate-700"><code>(N / 2) × C</code></td><td class="p-2.5 border border-slate-200 dark:border-slate-700">1 à N/2 selon disques</td><td class="p-2.5 border border-slate-200 dark:border-slate-700">50%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Le disque <strong>Spare</strong> (vierge de secours) prend automatiquement le relais en cas de panne pour reconstruire la grappe sans intervention humaine.</p>
+
+      <div class="code-block" data-code="mdadm --create /dev/md0 --level=5 --raid-devices=3 --spare-devices=1 /dev/sdb /dev/sdc /dev/sdd /dev/sde
+cat /proc/mdstat                            # État en direct des grappes
+mdadm --detail /dev/md0                     # Détails complets
+mdadm /dev/md0 --set-faulty /dev/sdc        # Simuler une panne
+mdadm /dev/md0 --remove /dev/sdc            # Retirer le disque défaillant
+mdadm /dev/md0 --add /dev/sdf               # Ajouter un nouveau disque"></div>
+
+      <h3>🧱 LVM (Logical Volume Manager — <code>lvm2</code>)</h3>
+      <p>Architecture en 3 couches : <strong>PV</strong> (Physical Volume : disques/partitions) → agrégés en <strong>VG</strong> (Volume Group) → découpés en <strong>LV</strong> (Logical Volume) qui hébergent les <strong>FS</strong> (File Systems). Permet d'étendre un même FS sur plusieurs disques.</p>
+      <div class="code-block" data-code="pvcreate /dev/sde                           # 1. Initialiser le nouveau disque en PV
+vgextend vg_data /dev/sde                   # 2. Ajouter le PV au VG
+lvextend -L +50G /dev/vg_data/lv_partage    # 3. Agrandir le LV
+resize2fs /dev/vg_data/lv_partage           # 4. Adapter le FS (ext4) à la taille du LV !"></div>
+
+      <div class="mt-4 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-sm">
+        <strong class="text-amber-600 dark:text-amber-400">⚠️ Piège d'examen LVM :</strong> Après <code>lvextend</code>, le système de fichiers ne grandit <strong>pas</strong> tout seul → il faut lancer <code>resize2fs</code>. À l'inverse, avant un <code>lvreduce</code>, il faut impérativement <strong>réduire le FS d'abord</strong> !
+      </div>
+    `
+  }
+];
+
+const FLASHCARDS = [
+  // Module 1 (6)
+  { id: 'fc1', mod: 1, q: 'Quelle est la différence entre Linux et GNU/Linux ?', a: 'Linux désigne uniquement le noyau (créé par Linus Torvalds en 1991). GNU/Linux désigne le système d’exploitation complet : noyau Linux + outils libres du projet GNU (FSF).' },
+  { id: 'fc2', mod: 1, q: 'Quelle différence entre simples quotes (\'...\') et doubles quotes ("...") en Bash ?', a: 'Les simples quotes bloquent TOUTE interprétation (globs, variables $VAR, substitutions). Les doubles quotes bloquent les globs mais autorisent l’interprétation des variables ($VAR) et des substitutions.' },
+  { id: 'fc3', mod: 1, q: 'Que font les opérateurs ; , && et || entre deux commandes ?', a: '; exécute séquentiellement quoi qu’il arrive. && (ET) exécute la 2e commande uniquement si la 1re réussit (exit 0). || (OU) exécute la 2e uniquement si la 1re échoue (exit != 0).' },
+  { id: 'fc4', mod: 1, q: 'Dans quel fichier rendre un alias ou une variable d’environnement persistant ?', a: 'Dans ~/.bashrc (rechargé à chaque ouverture d’un nouveau shell Bash).' },
+  { id: 'fc5', mod: 1, q: 'À quoi correspondent les sections 1, 5 et 8 des man pages ?', a: 'Section 1 : commandes utilisateur. Section 5 : formats de fichiers de configuration (ex: man 5 passwd). Section 8 : commandes d’administration système (root).' },
+  { id: 'fc6', mod: 1, q: 'Que font man -f (whatis) et man -k (apropos) ?', a: 'man -f / whatis affiche les sections disponibles et la brève description d’une commande. man -k / apropos recherche des commandes par mot-clé.' },
+  // Module 2 (6)
+  { id: 'fc7', mod: 2, q: 'À quoi sert l’option -d dans ls -d /etc/e* ?', a: 'Elle force ls à afficher le nom des répertoires correspondants au lieu de lister leur contenu.' },
+  { id: 'fc8', mod: 2, q: 'Que fait la commande head -n -3 fichier ?', a: 'Elle affiche toutes les lignes du fichier EXCEPTÉ les 3 dernières lignes.' },
+  { id: 'fc9', mod: 2, q: 'Que fait la commande tail -n +22 /etc/passwd ?', a: 'Elle affiche le fichier à partir de la 22e ligne jusqu’à la fin.' },
+  { id: 'fc10', mod: 2, q: 'Comment rediriger uniquement les erreurs (STDERR) vers la poubelle Linux ?', a: 'Avec 2> /dev/null (le canal 2 correspond à STDERR).' },
+  { id: 'fc11', mod: 2, q: 'Quelle différence entre > , >> et &> ?', a: '> redirige STDOUT en écrasant le fichier. >> ajoute STDOUT à la fin (append). &> redirige à la fois STDOUT (1) et STDERR (2) dans le même fichier.' },
+  { id: 'fc12', mod: 2, q: 'Quelle option de grep active les expressions régulières étendues (?, +, |) ?', a: 'grep -E (remplace egrep qui est déprécié).' },
+  // Module 3 (6)
+  { id: 'fc13', mod: 3, q: 'Que contient la variable spéciale $? en Bash ?', a: 'Le code de retour (exit code) de la dernière commande exécutée (0 = succès, différent de 0 = erreur).' },
+  { id: 'fc14', mod: 3, q: 'Que représentent $0, $1, $# et $* dans un script Bash ?', a: '$0 = nom du script, $1 = 1er argument, $# = nombre d’arguments passés, $* = liste de tous les arguments.' },
+  { id: 'fc15', mod: 3, q: 'Comment tester en Bash si un chemin ($1) est un répertoire existant ?', a: 'Avec [ -d "$1" ] (ou test -d "$1").' },
+  { id: 'fc16', mod: 3, q: 'Quelle différence entre MBR et GPT pour le partitionnement disque ?', a: 'GPT supporte les partitions de plus de 2 To et un plus grand nombre de partitions que MBR. Outils : fdisk (MBR), gdisk (GPT), parted (les deux).' },
+  { id: 'fc17', mod: 3, q: 'Comment savoir à quel paquet Debian appartient le fichier /usr/bin/who ?', a: 'dpkg -S /usr/bin/who (équivalent Red Hat : rpm -qf /usr/bin/who).' },
+  { id: 'fc18', mod: 3, q: 'Quelle différence entre apt-get remove et apt-get --purge remove ?', a: 'remove supprime le paquet mais conserve ses fichiers de configuration. --purge remove supprime aussi les fichiers de configuration.' },
+  // Module 4 (6)
+  { id: 'fc19', mod: 4, q: 'Comment changer le HOME directory d’un utilisateur existant (sio) tout en déplaçant ses fichiers ?', a: 'usermod -d /home/equipe_info/sio -m sio (l’option -m déplace le contenu de l’ancien HOME).' },
+  { id: 'fc20', mod: 4, q: 'Pourquoi un utilisateur ajouté à un nouveau groupe n’a-t-il pas immédiatement accès au dossier du groupe ?', a: 'Les groupes associés ne sont chargés qu’à l’ouverture de session : l’utilisateur doit se déconnecter puis se reconnecter.' },
+  { id: 'fc21', mod: 4, q: 'Comment créer un compte root de secours sans passer par sudo ?', a: 'En créant un compte avec un autre login mais possédant l’UID 0 (et GID 0) dans /etc/passwd.' },
+  { id: 'fc22', mod: 4, q: 'De quelles permissions dépend la suppression d’un fichier sous Linux ?', a: 'Des droits d’écriture (w) et de traversée (x) sur le RÉPERTOIRE PARENT, et non des droits sur le fichier lui-même.' },
+  { id: 'fc23', mod: 4, q: 'Quels sont les 7 champs d’une ligne du fichier /etc/passwd ?', a: 'login : x : UID : GID : commentaire : HOME_directory : shell' },
+  { id: 'fc24', mod: 4, q: 'Quelle commande ajoute l’utilisateur alain au groupe secondaire moderateur sans retirer ses autres groupes ?', a: 'usermod -aG moderateur alain (le -a est indispensable pour ne pas écraser les groupes existants).' },
+  // Module 5 (8)
+  { id: 'fc25', mod: 5, q: 'Quel est l’effet du bit SUID (4) sur un exécutable binaire et sur un script .sh ?', a: 'Sur un binaire compilé (ex: /usr/bin/passwd), il s’exécute avec l’identité du propriétaire (root). Sur un script (.sh/.py) ou un dossier, le noyau Linux l’ignore par sécurité.' },
+  { id: 'fc26', mod: 5, q: 'Quel est l’effet principal du bit SGID (2) sur un répertoire ?', a: 'Tout nouveau fichier ou sous-dossier créé à l’intérieur hérite automatiquement du groupe du dossier parent, et les sous-dossiers héritent aussi du bit SGID.' },
+  { id: 'fc27', mod: 5, q: 'Avec le Sticky Bit (1) sur un répertoire (ex: /tmp en 1777), qui peut supprimer un fichier ?', a: 'Uniquement 3 acteurs : le propriétaire du fichier, le propriétaire du répertoire, ou root.' },
+  { id: 'fc28', mod: 5, q: 'Que signifie un S ou un T en MAJUSCULE dans ls -l (ex: drwxrws--T) ?', a: 'Le bit spécial (SUID, SGID ou Sticky) est actif MAIS le droit d’exécution (x) sous-jacent est absent.' },
+  { id: 'fc29', mod: 5, q: 'Pourquoi cp et mv donnent-ils un groupe différent dans un répertoire avec SGID ?', a: 'cp crée un nouveau fichier (hérite du groupe du dossier SGID). mv sur la même partition déplace l’inode existant et conserve donc le groupe primaire d’origine.' },
+  { id: 'fc30', mod: 5, q: 'Avec un umask de 027, quelles sont les permissions par défaut d’un nouveau dossier et d’un nouveau fichier ?', a: 'Dossier (base 777 - 027) = 750 (rwxr-x---). Fichier (base 666 - 027) = 640 (rw-r-----).' },
+  { id: 'fc31', mod: 5, q: 'Quelle différence entre chattr +i et chattr +a ?', a: '+i (immuable) interdit toute modification ou suppression, même par root. +a (append-only) autorise uniquement l’ajout de données en fin de fichier (>>).' },
+  { id: 'fc32', mod: 5, q: 'Comment retirer tous les droits à l’utilisateur visiteur sur /partage via une ACL ?', a: 'setfacl -m u:visiteur:--- /partage (vérification avec getfacl /partage).' },
+  // Module 6 (5)
+  { id: 'fc33', mod: 6, q: 'Un inode contient-il le nom du fichier ?', a: 'Non ! Le nom est stocké dans le répertoire (qui associe nom -> numéro d’inode). L’inode stocke les métadonnées et pointeurs de blocs.' },
+  { id: 'fc34', mod: 6, q: 'Peut-on créer un lien dur (hard link) sur un répertoire ou entre deux partitions ?', a: 'Non ! Un lien dur fonctionne uniquement sur des fichiers réguliers (évite les boucles infinies) et impérativement sur la même partition.' },
+  { id: 'fc35', mod: 6, q: 'Un lien dur est-il une sauvegarde (backup) ?', a: 'Non ! Il protège contre la suppression d’un nom, mais si le contenu est modifié ou corrompu (ou si le disque lâche), les deux noms partagent les mêmes blocs.' },
+  { id: 'fc36', mod: 6, q: 'Comment faire basculer proprement un lien symbolique /opt/app/current vers /opt/app/v2.0 ?', a: 'ln -sfn /opt/app/v2.0 /opt/app/current (-f force le remplacement, -n évite d’entrer dans le dossier cible).' },
+  { id: 'fc37', mod: 6, q: 'Quel est le piège lors de la suppression d’un lien symbolique vers un dossier ?', a: 'Il ne faut JAMAIS mettre de slash final (rm lien et non rm -rf lien/), sinon Linux suit le lien et vide le répertoire cible.' },
+  // Module 7 (5)
+  { id: 'fc38', mod: 7, q: 'Quelle commande tester avant de recharger sshd après modification de /etc/ssh/sshd_config ?', a: 'sudo sshd -t (vérifie la syntaxe pour éviter de se bloquer dehors), suivi de sudo systemctl reload ssh.' },
+  { id: 'fc39', mod: 7, q: 'Quelles doivent être les permissions de la clé privée SSH (~/.ssh/id_ed25519) ?', a: '600 (rw-------) : lecture/écriture uniquement pour le propriétaire.' },
+  { id: 'fc40', mod: 7, q: 'Quelle est la différence entre la passphrase SSH et le mot de passe du compte Linux ?', a: 'La passphrase chiffre la clé privée localement sur le disque (jamais envoyée au serveur). Le mot de passe Linux authentifie l’utilisateur sur le système distant.' },
+  { id: 'fc41', mod: 7, q: 'Comment éviter de retaper sa passphrase SSH à chaque connexion durant la session ?', a: 'En la mettant en cache en RAM avec ssh-agent puis ssh-add.' },
+  { id: 'fc42', mod: 7, q: 'Quelle différence entre l’option -p et -P de la commande scp ?', a: '-P (majuscule) spécifie le port SSH personnalisé (contrairement à ssh -p). -p (minuscule) préserve les permissions et les dates d’origine.' },
+  // Module 8 (6)
+  { id: 'fc43', mod: 8, q: 'Quelle est la capacité utile d’un RAID 0 avec 1 disque de 100 Go et 1 disque de 200 Go ?', a: '200 Go (2 × min(100, 200)). Le RAID s’aligne toujours sur la taille du plus petit disque.' },
+  { id: 'fc44', mod: 8, q: 'Quelle est la capacité utile et la tolérance de panne d’un RAID 5 de 4 disques de 250 Go ?', a: 'Capacité utile : (4 - 1) × 250 = 750 Go (25% perdus pour la parité XOR). Tolérance : 1 disque défaillant.' },
+  { id: 'fc45', mod: 8, q: 'Quel est le rôle d’un disque Spare dans une grappe RAID ?', a: 'C’est un disque vierge de secours qui remplace automatiquement un disque en panne pour lancer la reconstruction sans intervention humaine.' },
+  { id: 'fc46', mod: 8, q: 'Dans quel ordre empile-t-on les 3 concepts LVM ?', a: 'PV (Physical Volume) -> VG (Volume Group) -> LV (Logical Volume) -> FS (File System).' },
+  { id: 'fc47', mod: 8, q: 'Quelle commande est indispensable juste après lvextend sur un volume ext4 ?', a: 'resize2fs /dev/mon_vg/mon_lv pour adapter la taille du système de fichiers à la nouvelle taille du LV.' },
+  { id: 'fc48', mod: 8, q: 'Comment simuler une panne sur /dev/sdc dans la grappe /dev/md0 ?', a: 'mdadm /dev/md0 --set-faulty /dev/sdc (puis --remove pour le retirer).' }
+];
+
+const QUIZ_QUESTIONS = [
+  // Module 1
+  { id: 'q1', mod: 1, q: 'Que va afficher la commande : echo \'$PATH\' ?', opts: ['Le contenu de la variable PATH', 'La chaîne littérale $PATH', 'Une erreur de syntaxe', 'Rien du tout'], ans: 1, exp: 'Les simples quotes (\'...\') empêchent le shell d’interpréter tous les caractères spéciaux, y compris le $ des variables.' },
+  { id: 'q2', mod: 1, q: 'Dans cmd1 || cmd2, quand cmd2 est-elle exécutée ?', opts: ['Uniquement si cmd1 réussit (code 0)', 'Uniquement si cmd1 échoue (code != 0)', 'Toujours après cmd1', 'En parallèle de cmd1'], ans: 1, exp: '|| correspond à un OU logique : si la première commande échoue, le shell exécute la seconde.' },
+  { id: 'q3', mod: 1, q: 'Quelle commande affiche la page de manuel décrivant le FORMAT du fichier /etc/passwd ?', opts: ['man 1 passwd', 'man 5 passwd', 'man 8 passwd', 'man -k passwd'], ans: 1, exp: 'La section 5 des man pages documente les formats de fichiers et conventions (ex: /etc/passwd).' },
+  { id: 'q4', mod: 1, q: 'Pourquoi echo /etc/*[9-0]* n’affiche-t-il aucun fichier correspondant ?', opts: ['Les chiffres sont interdits dans les globs', 'L’intervalle [9-0] ne respecte pas l’ordre croissant de la table ASCII', 'Il manque une option -r', 'Le dossier /etc n’a pas de chiffres'], ans: 1, exp: 'Les intervalles [] sont basés sur la table ASCII et doivent être écrits dans l’ordre croissant ([0-9], [a-z]).' },
+  { id: 'q5', mod: 1, q: 'Où enregistrer un alias pour qu’il soit conservé après fermeture du terminal ?', opts: ['/etc/passwd', '~/.bash_history', '~/.bashrc', '/tmp/alias'], ans: 2, exp: '~/.bashrc est lu à chaque ouverture d’un nouveau shell Bash, ce qui rend les alias et variables persistants.' },
+  // Module 2
+  { id: 'q6', mod: 2, q: 'Quelle commande affiche les noms des dossiers correspondant à /etc/e* sans lister leur contenu ?', opts: ['ls -r /etc/e*', 'ls -d /etc/e*', 'ls -a /etc/e*', 'ls -h /etc/e*'], ans: 1, exp: 'L’option -d indique à ls d’afficher le répertoire lui-même plutôt que son contenu.' },
+  { id: 'q7', mod: 2, q: 'Que fait la commande : find /etc -name hosts 2>/dev/null ?', opts: ['Envoie les résultats trouvés à la poubelle', 'Supprime le fichier hosts', 'Masque les messages d’erreur (Permission denied) en redirigeant STDERR', 'Copie hosts dans /dev/null'], ans: 2, exp: 'Le canal 2 est STDERR. 2>/dev/null envoie les erreurs vers le périphérique nul tout en gardant STDOUT à l’écran.' },
+  { id: 'q8', mod: 2, q: 'Quelle option de tail permet de suivre en temps réel l’ajout de lignes dans un fichier de log ?', opts: ['tail -r', 'tail -l', 'tail -f', 'tail -t'], ans: 2, exp: 'tail -f (follow) affiche les nouvelles lignes ajoutées au fichier en direct.' },
+  { id: 'q9', mod: 2, q: 'Pourquoi la commande tr \'a-z\' \'A-Z\' fichier.txt renvoie-t-elle une erreur ?', opts: ['tr n’accepte pas les majuscules', 'tr ne prend pas de fichier en argument, il faut rediriger STDIN avec <', 'Il faut utiliser tr -r', 'Les quotes doivent être doubles'], ans: 1, exp: 'tr lit uniquement STDIN : il faut écrire tr \'a-z\' \'A-Z\' < fichier.txt.' },
+  { id: 'q10', mod: 2, q: 'Quelle commande permet d’utiliser le métacaractère + (1 ou plusieurs occurrences) dans une regex ?', opts: ['grep \'d+\' fic', 'grep -E \'d+\' fic', 'grep -v \'d+\' fic', 'grep -w \'d+\' fic'], ans: 1, exp: '+, ? et | font partie des expressions régulières étendues, activées par grep -E.' },
+  // Module 3
+  { id: 'q11', mod: 3, q: 'Dans un script Bash, quelle ligne est syntaxiquement CORRECTE pour définir une variable ?', opts: ['NOM = "TiersLieux"', 'NOM="TiersLieux"', '$NOM="TiersLieux"', 'var NOM = TiersLieux'], ans: 1, exp: 'En Bash, il ne doit y avoir aucun espace autour du signe = lors de l’affectation d’une variable.' },
+  { id: 'q12', mod: 3, q: 'Quel opérateur teste si deux nombres sont strictement inférieurs dans [ $a ... $b ] ?', opts: ['<', '-lt', '-le', '-ne'], ans: 1, exp: 'Pour les comparaisons numériques dans [ ... ], on utilise -lt (less than), -gt, -eq, -ne, -le, -ge.' },
+  { id: 'q13', mod: 3, q: 'Quelle commande affiche le paquet Debian ayant installé /usr/bin/passwd ?', opts: ['dpkg -L /usr/bin/passwd', 'dpkg -S /usr/bin/passwd', 'apt-cache search /usr/bin/passwd', 'dpkg -l /usr/bin/passwd'], ans: 1, exp: 'dpkg -S (search) indique à quel paquet appartient un fichier présent sur le système.' },
+  { id: 'q14', mod: 3, q: 'Quelle est l’équivalent Red Hat / RPM de dpkg -S /chemin/fichier ?', opts: ['rpm -qa /chemin/fichier', 'rpm -ql /chemin/fichier', 'rpm -qf /chemin/fichier', 'yum search /chemin/fichier'], ans: 2, exp: 'rpm -qf (query file) retourne le nom du paquet RPM propriétaire du fichier.' },
+  { id: 'q15', mod: 3, q: 'Quelle commande permet d’afficher les informations matérielles du SMBIOS (carte mère, BIOS) ?', opts: ['lscpu', 'lspci', 'dmidecode', 'free -m'], ans: 2, exp: 'dmidecode lit les tables SMBIOS pour afficher les détails matériels (BIOS, carte mère, RAM physique).' },
+  // Module 4
+  { id: 'q16', mod: 4, q: 'Pourquoi visiteur a-t-il pu supprimer le fichier reglement (propriétaire sio) dans /partage/documents en 777 ?', opts: ['Parce que le fichier était en 644', 'Parce que la suppression dépend du droit w sur le répertoire parent, pas sur le fichier', 'Parce que visiteur est root', 'Parce que sio n’était pas connecté'], ans: 1, exp: 'Sous Linux, créer ou supprimer un fichier modifie le répertoire parent : cela dépend des droits w et x du répertoire.' },
+  { id: 'q17', mod: 4, q: 'Quelle commande déplace le HOME directory existant de sio vers /home/equipe_info/sio avec son contenu ?', opts: ['usermod -d /home/equipe_info/sio sio', 'usermod -d /home/equipe_info/sio -m sio', 'adduser -d /home/equipe_info/sio sio', 'mv /home/sio /home/equipe_info/sio'], ans: 1, exp: 'usermod -d modifie le chemin dans /etc/passwd et -m (move) transfère le contenu de l’ancien HOME.' },
+  { id: 'q18', mod: 4, q: 'Dans /etc/passwd, qu’est-ce qui donne réellement les privilèges administrateur à un compte de secours sans sudo ?', opts: ['Le shell /bin/bash', 'Le répertoire /root', 'L’UID égal à 0', 'Le nom commençant par root'], ans: 2, exp: 'Le noyau Linux identifie le super-utilisateur uniquement par son UID 0.' },
+  { id: 'q19', mod: 4, q: 'Vous ajoutez alain au groupe moderateur avec usermod -aG moderateur alain, mais il obtient toujours "Permission denied" dans sa session ouverte. Pourquoi ?', opts: ['Il faut redémarrer le serveur', 'Les nouveaux groupes ne sont pris en compte qu’à la reconnexion de l’utilisateur', 'Il faut utiliser chgrp alain', 'L’option -aG est invalide'], ans: 1, exp: 'La liste des groupes d’un processus est chargée au login : alain doit fermer sa session et se reconnecter.' },
+  // Module 5
+  { id: 'q20', mod: 5, q: 'Quelle est la notation octale à 4 chiffres de : drwxrws--T ?', opts: ['2770', '3770', '3771', '1770'], ans: 1, exp: 'SGID (2) + Sticky (1) = 3. Proprio rwx = 7, Groupe rws = 7 (x présent), Others --T = 0 (T majuscule = x absent). Total : 3770.' },
+  { id: 'q21', mod: 5, q: 'Que signifie le S majuscule dans -rwSr-xr-x ?', opts: ['Le SUID est actif et super-sécurisé', 'Le SUID est actif mais le droit x du propriétaire est manquant', 'Le SGID est actif', 'Le Sticky Bit est actif'], ans: 1, exp: 'Une lettre spéciale en majuscule (S ou T) indique toujours que le bit x sous-jacent est absent.' },
+  { id: 'q22', mod: 5, q: 'Lucie copie (cp) un fichier dans /partage/infovente (SGID actif) : il prend le groupe infovente. Elle déplace (mv) un autre fichier depuis son HOME : il garde le groupe lucie. Pourquoi ?', opts: ['Bug de Debian', 'cp crée un nouveau fichier (hérite du SGID), mv sur la même partition déplace l’inode sans changer son groupe', 'mv ignore toujours les droits', 'Lucie n’est pas dans infovente'], ans: 1, exp: 'Sur une même partition, mv ne recrée pas de fichier : il déplace simplement le pointeur vers l’inode existant, qui conserve ses métadonnées.' },
+  { id: 'q23', mod: 5, q: 'Le noyau Linux applique-t-il le bit SUID sur un script Bash (.sh) appartenant à root ?', opts: ['Oui, toujours', 'Non, le noyau Linux ignore le SUID sur les scripts interprétés par sécurité', 'Oui, uniquement avec chmod 4777', 'Uniquement si le Sticky Bit est actif'], ans: 1, exp: 'Le SUID ne fonctionne que sur de vrais binaires compilés (comme /usr/bin/passwd), jamais sur les scripts interprétés.' },
+  { id: 'q24', mod: 5, q: 'Avec un umask de 027, quelles seront les permissions d’un nouveau FICHIER créé ?', opts: ['750 (rwxr-x---)', '640 (rw-r-----)', '644 (rw-r--r--)', '700 (rwx------)'], ans: 1, exp: 'Un fichier part toujours de la base 666 (jamais de x par défaut). 666 - 027 (soustraction binaire) = 640 (rw-r-----).' },
+  { id: 'q25', mod: 5, q: 'Comment protéger le fichier /partage/divers/bonnes_pratiques contre toute suppression (même par root) sans utiliser le Sticky Bit ?', opts: ['chmod 444 bonnes_pratiques', 'chattr +i bonnes_pratiques', 'chattr +a bonnes_pratiques', 'setfacl -m u:root:r-- bonnes_pratiques'], ans: 1, exp: 'L’attribut étendu immuable (+i) via chattr empêche toute modification, renommage ou suppression, même par root.' },
+  { id: 'q26', mod: 5, q: 'Quel attribut autorise plusieurs utilisateurs à ajouter des lignes dans pot_de_depart sans pouvoir effacer ce que les autres ont écrit ?', opts: ['chattr +i', 'chattr +a', 'chmod +t', 'chmod g+s'], ans: 1, exp: 'chattr +a (append-only) autorise uniquement l’ajout en fin de fichier (>>) et interdit l’écrasement ou la suppression.' },
+  { id: 'q27', mod: 5, q: 'Quelle commande liste tous les binaires ayant le bit SUID actif sur le système ?', opts: ['find / -perm -2000 2>/dev/null', 'find / -perm -4000 2>/dev/null', 'ls -l /usr/bin | grep SUID', 'getfacl -R /'], ans: 1, exp: 'Le bit SUID correspond à la valeur octale 4000 : find / -perm -4000 2>/dev/null.' },
+  // Module 6
+  { id: 'q28', mod: 6, q: 'Que se passe-t-il si on supprime fichier.txt alors qu’il possède un lien dur (dur.txt) et un lien symbolique (sym.txt) ?', opts: ['Les deux liens sont cassés', 'dur.txt reste lisible (compteur passe à 1), sym.txt est cassé', 'sym.txt reste lisible, dur.txt est cassé', 'Les données sont effacées immédiatement'], ans: 1, exp: 'Le lien dur pointe directement vers l’inode (les données survivent tant que Links > 0). Le lien symbolique pointe vers le nom supprimé -> cassé.' },
+  { id: 'q29', mod: 6, q: 'Pourquoi Linux interdit-il la création d’un lien dur sur un répertoire ?', opts: ['Par manque d’inodes', 'Pour éviter la création de boucles infinies dans l’arborescence', 'Parce que seuls les fichiers textes ont un inode', 'C’est autorisé uniquement pour root'], ans: 1, exp: 'Un lien dur sur un répertoire pourrait créer des cycles infinis qui bloqueraient find, du ou rm -r.' },
+  { id: 'q30', mod: 6, q: 'Quelle commande est DANGEREUSE pour supprimer un lien symbolique nommé mon_lien qui pointe vers un dossier ?', opts: ['unlink mon_lien', 'rm mon_lien', 'rm -rf mon_lien/', 'Aucune'], ans: 2, exp: 'Le slash final (/) indique à Linux de suivre le lien symbolique et risque de vider le répertoire cible !' },
+  { id: 'q31', mod: 6, q: 'Quelle commande retrouve tous les liens symboliques cassés dans /opt ?', opts: ['find /opt -type l', 'find /opt -xtype l', 'find /opt -samefile', 'ls -li /opt'], ans: 1, exp: 'find /opt -xtype l identifie spécifiquement les liens symboliques brisés (orphelins).' },
+  // Module 7
+  { id: 'q32', mod: 7, q: 'Quelle est la bonne commande pour copier rapport.pdf vers 192.168.1.10 (port 2222) en préservant les permissions ?', opts: ['scp -p 2222 -P rapport.pdf user@192.168.1.10:~/', 'scp -P 2222 -p rapport.pdf user@192.168.1.10:~/', 'scp -port 2222 rapport.pdf user@192.168.1.10:~/', 'ssh -p 2222 rapport.pdf user@192.168.1.10:~/'], ans: 1, exp: 'Avec scp, -P (majuscule) indique le port et -p (minuscule) préserve les permissions et dates.' },
+  { id: 'q33', mod: 7, q: 'Avant de recharger le service SSH après édition de /etc/ssh/sshd_config, quelle commande évite de se bloquer dehors ?', opts: ['ssh -t', 'sudo sshd -t', 'sudo systemctl test ssh', 'ssh-keygen -t'], ans: 1, exp: 'sudo sshd -t vérifie la syntaxe du fichier de configuration serveur avant de recharger le démon.' },
+  { id: 'q34', mod: 7, q: 'Dans quel fichier du serveur distant est déployée la clé publique du client ?', opts: ['~/.ssh/known_hosts', '~/.ssh/id_ed25519', '~/.ssh/authorized_keys', '/etc/ssh/ssh_config'], ans: 2, exp: 'ssh-copy-id ajoute la clé publique dans ~/.ssh/authorized_keys sur le serveur.' },
+  { id: 'q35', mod: 7, q: 'La passphrase d’une clé SSH est-elle envoyée sur le réseau au serveur distant ?', opts: ['Oui, en clair', 'Oui, chiffrée', 'Non, elle reste strictement locale pour déchiffrer la clé privée sur le disque', 'Uniquement lors du premier ssh-copy-id'], ans: 2, exp: 'La passphrase ne circule jamais sur le réseau : elle protège uniquement le fichier de clé privée sur le poste client.' },
+  { id: 'q36', mod: 7, q: 'Comment vérifier qu’on se connecte bien au serveur SSH légitime et non à un usurpateur ?', opts: ['En vérifiant l’empreinte (fingerprint) du serveur dans ~/.ssh/known_hosts', 'En utilisant le port 222', 'En tapant sudo', 'En désactivant ssh-agent'], ans: 0, exp: 'SSH compare la clé d’hôte (fingerprint) du serveur avec celle stockée dans ~/.ssh/known_hosts.' },
+  // Module 8
+  { id: 'q37', mod: 8, q: 'On crée un RAID 0 avec un disque de 100 Go et un disque de 200 Go. Quelle est la capacité totale utilisable ?', opts: ['300 Go', '200 Go', '100 Go', '150 Go'], ans: 1, exp: 'En RAID 0, on s’aligne sur le plus petit disque : 2 × min(100, 200) = 200 Go.' },
+  { id: 'q38', mod: 8, q: 'Avec 4 disques de 500 Go en RAID 5, quelle est la capacité utile et la tolérance de panne ?', opts: ['2000 Go / 0 panne', '1500 Go / 1 panne', '1000 Go / 2 pannes', '500 Go / 3 pannes'], ans: 1, exp: 'RAID 5 : (N - 1) × C = 3 × 500 = 1500 Go utilisables, tolérance de 1 disque (parité XOR).' },
+  { id: 'q39', mod: 8, q: 'Avec 4 disques de 500 Go en RAID 1, quelle est la capacité utile et la part d’espace perdu ?', opts: ['1000 Go / 50%', '500 Go / 75%', '1500 Go / 25%', '2000 Go / 0%'], ans: 1, exp: 'En RAID 1, la capacité utile est égale à C (500 Go) et la perte est de 1 - 1/N = 1 - 1/4 = 75%.' },
+  { id: 'q40', mod: 8, q: 'Quelle opération mathématique est utilisée pour calculer la parité en RAID 5 ?', opts: ['ET logique (AND)', 'OU exclusif (XOR)', 'Multiplication', 'Hachage SHA-256'], ans: 1, exp: 'La parité RAID 5 repose sur l’opérateur OU EXCLUSIF (XOR) entre les blocs des disques.' },
+  { id: 'q41', mod: 8, q: 'Vous venez d’agrandir /dev/vg0/lv_data de +20 Go avec lvextend, mais df -h affiche toujours l’ancienne taille. Pourquoi ?', opts: ['Il faut redémarrer la machine', 'Il manque resize2fs /dev/vg0/lv_data pour étendre le système de fichiers', 'Il fallait utiliser vgextend', 'ext4 ne supporte pas LVM'], ans: 1, exp: 'lvextend agrandit uniquement le conteneur LV ; resize2fs est nécessaire pour étendre le système de fichiers.' },
+  { id: 'q42', mod: 8, q: 'Dans quel fichier virtuel consulte-t-on rapidement l’état des grappes RAID logicielles Linux ?', opts: ['/etc/mdadm.conf', '/proc/mdstat', '/var/log/raid.log', '/dev/md0'], ans: 1, exp: 'cat /proc/mdstat affiche en temps réel l’état de synchronisation et de santé des grappes RAID.' }
+];
+
+const CHEATSHEET = [
+  { cat: 'Shell', cmd: 'alias lh=\'ls -Shl\'', desc: 'Crée un alias temporaire (persistant dans ~/.bashrc)' },
+  { cat: 'Shell', cmd: 'man 5 passwd', desc: 'Affiche la page man section 5 (format de fichier)' },
+  { cat: 'Shell', cmd: 'man -k password / apropos password', desc: 'Recherche une commande par mot-clé' },
+  { cat: 'Shell', cmd: 'cmd1 && cmd2 || cmd3', desc: 'Exécute cmd2 si cmd1 réussit, sinon cmd3' },
+  { cat: 'Fichiers', cmd: 'ls -ld /etc/e*', desc: 'Liste les dossiers correspondants sans ouvrir leur contenu' },
+  { cat: 'Fichiers', cmd: 'find /etc -size +10M -type f 2>/dev/null', desc: 'Trouve les fichiers > 10 Mo sans afficher les erreurs' },
+  { cat: 'Fichiers', cmd: 'tail -f /var/log/syslog', desc: 'Suit un fichier de log en temps réel' },
+  { cat: 'Fichiers', cmd: 'grep -E \'gray|grey\' fic.txt', desc: 'Recherche avec expression régulière étendue' },
+  { cat: 'Fichiers', cmd: 'cut -d: -f1,7 /etc/passwd | sort', desc: 'Extrait login et shell, puis trie alphabétiquement' },
+  { cat: 'Droits', cmd: 'usermod -d /home/equipe/sio -m sio', desc: 'Déplace le HOME d’un utilisateur existant' },
+  { cat: 'Droits', cmd: 'usermod -aG moderateur alain', desc: 'Ajoute alain au groupe secondaire moderateur' },
+  { cat: 'Droits', cmd: 'chmod 2775 /partage/projet', desc: 'Applique SGID (héritage groupe) + rwxrwxr-x' },
+  { cat: 'Droits', cmd: 'chmod 3770 /partage/infovente', desc: 'Cumul SGID (2) + Sticky Bit (1) sur dossier d’équipe' },
+  { cat: 'Droits', cmd: 'find / -perm -4000 2>/dev/null', desc: 'Audite tous les binaires SUID du serveur' },
+  { cat: 'Droits', cmd: 'chattr +i fichier / chattr +a fichier', desc: 'Rend immuable (+i) ou ajout uniquement (+a)' },
+  { cat: 'Droits', cmd: 'setfacl -m u:visiteur:--- /partage', desc: 'Retire tout droit à visiteur via ACL' },
+  { cat: 'Liens', cmd: 'ln -s /chemin/absolu/cible lien', desc: 'Crée un lien symbolique (fichiers ou dossiers)' },
+  { cat: 'Liens', cmd: 'ln -sfn /opt/app/v2 /opt/app/current', desc: 'Bascule atomique d’un lien symbolique' },
+  { cat: 'Liens', cmd: 'ln fichier_original lien_dur', desc: 'Crée un lien dur (même inode, même partition)' },
+  { cat: 'Liens', cmd: 'ls -li && readlink -f lien', desc: 'Affiche inodes/compteurs et résout un lien symbolique' },
+  { cat: 'Liens', cmd: 'find / -xtype l 2>/dev/null', desc: 'Liste les liens symboliques cassés' },
+  { cat: 'SSH/SCP', cmd: 'sudo sshd -t && sudo systemctl reload ssh', desc: 'Teste la config SSH puis recharge sans couper' },
+  { cat: 'SSH/SCP', cmd: 'ssh-keygen -t ed25519', desc: 'Génère une paire de clés asymétriques Ed25519' },
+  { cat: 'SSH/SCP', cmd: 'ssh-copy-id -p 2222 user@ip', desc: 'Déploie la clé publique dans authorized_keys' },
+  { cat: 'SSH/SCP', cmd: 'eval $(ssh-agent) && ssh-add', desc: 'Met la passphrase en cache RAM' },
+  { cat: 'SSH/SCP', cmd: 'scp -P 2222 -p -r ./dir user@ip:~/', desc: 'Copie sécurisée récursive avec port -P et attributs -p' },
+  { cat: 'RAID/LVM', cmd: 'mdadm --create /dev/md0 --level=5 --raid-devices=3 --spare-devices=1 /dev/sd[bcde]', desc: 'Crée un RAID 5 (3 actifs + 1 spare)' },
+  { cat: 'RAID/LVM', cmd: 'cat /proc/mdstat && mdadm --detail /dev/md0', desc: 'Vérifie l’état et les détails de la grappe RAID' },
+  { cat: 'RAID/LVM', cmd: 'mdadm /dev/md0 --set-faulty /dev/sdc', desc: 'Simule une panne disque sur /dev/sdc' },
+  { cat: 'RAID/LVM', cmd: 'pvcreate /dev/sde && vgextend vg0 /dev/sde', desc: 'Initialise un PV et l’ajoute au VG' },
+  { cat: 'RAID/LVM', cmd: 'lvextend -L +20G /dev/vg0/lv0 && resize2fs /dev/vg0/lv0', desc: 'Étend un LV et redimensionne son FS ext4' },
+  { cat: 'Paquets', cmd: 'dpkg -S /usr/bin/passwd', desc: 'Trouve le paquet Debian propriétaire d’un fichier' },
+  { cat: 'Paquets', cmd: 'rpm -qf /usr/bin/passwd', desc: 'Trouve le paquet RPM propriétaire d’un fichier' },
+  { cat: 'Matériel', cmd: 'lscpu && free -m && lspci -nn', desc: 'Inventaire CPU, RAM (Mo) et périphériques PCI' }
+];
+
+/* ============================================================================
+   2. GESTION D'ÉTAT & PERSISTANCE LOCALSTORAGE
+   ============================================================================ */
+
+const STORAGE_KEY = 'linuxmaster_bachelor_state_v1';
+
+const defaultState = {
+  theme: 'dark',
+  masteredModules: [],
+  flashcards: {}, // { fcId: 'mastered' | 'review' }
+  bestQuizScore: 0, // percentage
+  quizHistory: []
+};
+
+let state = loadState();
+let currentView = 'dashboard';
+let activeModuleId = 1;
+let activeToolTab = 'chmod';
+
+// Flashcard session state
+let fcFilter = 'all';
+let fcList = [...FLASHCARDS];
+let fcIndex = 0;
+let fcFlipped = false;
+
+// Quiz session state
+let quizActive = false;
+let quizFinished = false;
+let quizQuestions = [];
+let quizIdx = 0;
+let quizAnswers = []; // { qId, mod, selected, correct }
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return JSON.parse(JSON.stringify(defaultState));
+    return Object.assign(JSON.parse(JSON.stringify(defaultState)), JSON.parse(raw));
+  } catch (e) {
+    return JSON.parse(JSON.stringify(defaultState));
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+  updateSidebarStats();
+}
+
+/* ============================================================================
+   3. THÈME, MODALES, TOAST & UTILITAIRES
+   ============================================================================ */
+
+function applyTheme() {
+  const html = document.documentElement;
+  const icon = document.getElementById('theme-icon');
+  const label = document.getElementById('theme-label');
+  if (state.theme === 'dark') {
+    html.classList.add('dark');
+    if (icon) icon.textContent = '🌙';
+    if (label) label.textContent = 'Mode Sombre';
+  } else {
+    html.classList.remove('dark');
+    if (icon) icon.textContent = '☀️';
+    if (label) label.textContent = 'Mode Clair';
+  }
+}
+
+function toggleTheme() {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  applyTheme();
+  saveState();
+}
+
+function toggleMobileSidebar(open) {
+  const sb = document.getElementById('sidebar');
+  const bd = document.getElementById('sidebar-backdrop');
+  if (open) {
+    sb.classList.remove('-translate-x-full');
+    bd.classList.remove('hidden');
+  } else {
+    sb.classList.add('-translate-x-full');
+    bd.classList.add('hidden');
+  }
+}
+
+function openResetModal() {
+  const m = document.getElementById('reset-modal');
+  m.classList.remove('hidden');
+  m.classList.add('flex');
+}
+
+function closeResetModal() {
+  const m = document.getElementById('reset-modal');
+  m.classList.add('hidden');
+  m.classList.remove('flex');
+}
+
+function confirmResetProgress() {
+  const currentTheme = state.theme;
+  state = JSON.parse(JSON.stringify(defaultState));
+  state.theme = currentTheme;
+  saveState();
+  closeResetModal();
+  showToast('Progression réinitialisée avec succès.');
+  renderCurrentView();
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  const tm = document.getElementById('toast-msg');
+  tm.textContent = msg;
+  t.classList.remove('hidden');
+  t.classList.add('flex');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    t.classList.add('hidden');
+    t.classList.remove('flex');
+  }, 2400);
+}
+
+// Clipboard copy using execCommand for iframe compatibility
+function copyText(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    showToast('Commande copiée !');
+  } catch (e) {
+    showToast('Impossible de copier.');
+  }
+  document.body.removeChild(ta);
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function getGlobalProgress() {
+  const modPct = (state.masteredModules.length / MODULES.length) * 50;
+  const fcMastered = Object.values(state.flashcards).filter(v => v === 'mastered').length;
+  const fcPct = (fcMastered / FLASHCARDS.length) * 30;
+  const quizPct = (state.bestQuizScore / 100) * 20;
+  return Math.round(modPct + fcPct + quizPct);
+}
+
+function updateSidebarStats() {
+  const pct = getGlobalProgress();
+  const fcMastered = Object.values(state.flashcards).filter(v => v === 'mastered').length;
+  const pctEl = document.getElementById('sidebar-progress-pct');
+  const barEl = document.getElementById('sidebar-progress-bar');
+  const modEl = document.getElementById('sidebar-mod-count');
+  const fcEl = document.getElementById('sidebar-fc-mastered');
+  if (pctEl) pctEl.textContent = pct + '%';
+  if (barEl) barEl.style.width = pct + '%';
+  if (modEl) modEl.textContent = `${state.masteredModules.length}/${MODULES.length} modules`;
+  if (fcEl) fcEl.textContent = `${fcMastered}/${FLASHCARDS.length} cartes`;
+}
+
+/* ============================================================================
+   4. NAVIGATION & RECHERCHE GLOBALE
+   ============================================================================ */
+
+function navigate(view, param) {
+  currentView = view;
+  if (view === 'modules' && param) activeModuleId = param;
+  if (view === 'flashcards' && param) {
+    fcFilter = param;
+    initFlashcardsList();
+  }
+  if (view === 'tools' && param) activeToolTab = param;
+
+  // Highlight active nav button
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    const isActive = btn.dataset.view === view;
+    btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+      isActive
+        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-semibold'
+        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+    }`;
+  });
+
+  toggleMobileSidebar(false);
+  renderCurrentView();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderCurrentView() {
+  const container = document.getElementById('app-content');
+  container.classList.remove('animate-fade-in');
+  void container.offsetWidth;
+  container.classList.add('animate-fade-in');
+
+  if (currentView === 'dashboard') renderDashboard(container);
+  else if (currentView === 'modules') renderModules(container);
+  else if (currentView === 'flashcards') renderFlashcards(container);
+  else if (currentView === 'quiz') renderQuiz(container);
+  else if (currentView === 'tools') renderTools(container);
+}
+
+function handleGlobalSearch(query) {
+  const q = query.trim().toLowerCase();
+  const resBox = document.getElementById('search-results');
+  const clearBtn = document.getElementById('clear-search-btn');
+
+  if (!q) {
+    resBox.classList.add('hidden');
+    clearBtn.classList.add('hidden');
+    return;
+  }
+  clearBtn.classList.remove('hidden');
+
+  const hits = [];
+
+  MODULES.forEach(m => {
+    if (m.title.toLowerCase().includes(q) || m.short.toLowerCase().includes(q) || m.keywords.toLowerCase().includes(q)) {
+      hits.push({ type: 'Module', title: `${m.code} — ${m.title}`, sub: m.short, action: () => { clearGlobalSearch(); navigate('modules', m.id); } });
+    }
+  });
+
+  CHEATSHEET.forEach(c => {
+    if (c.cmd.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q) || c.cat.toLowerCase().includes(q)) {
+      hits.push({ type: 'Commande', title: c.cmd, sub: `${c.cat} — ${c.desc}`, isCode: true, action: () => { copyText(c.cmd); clearGlobalSearch(); } });
+    }
+  });
+
+  FLASHCARDS.forEach(f => {
+    if (f.q.toLowerCase().includes(q) || f.a.toLowerCase().includes(q)) {
+      hits.push({ type: 'Flashcard', title: f.q, sub: f.a, action: () => { clearGlobalSearch(); fcFilter = 'all'; initFlashcardsList(); fcIndex = fcList.findIndex(x => x.id === f.id); if (fcIndex < 0) fcIndex = 0; fcFlipped = false; navigate('flashcards'); } });
+    }
+  });
+
+  if (!hits.length) {
+    resBox.innerHTML = `<div class="p-4 text-sm text-slate-500 text-center">Aucun résultat pour « ${escapeHtml(query)} »</div>`;
+  } else {
+    resBox.innerHTML = hits.slice(0, 10).map((h, i) => `
+      <button data-hit="${i}" class="w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors flex items-start gap-3">
+        <span class="mt-0.5 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md shrink-0 ${
+          h.type === 'Module' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' :
+          h.type === 'Commande' ? 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400' :
+          'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+        }">${h.type}</span>
+        <div class="min-w-0 flex-1">
+          <div class="text-sm font-semibold text-slate-900 dark:text-white truncate ${h.isCode ? 'font-mono text-xs' : ''}">${escapeHtml(h.title)}</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(h.sub)}</div>
+        </div>
+      </button>
+    `).join('');
+    resBox.querySelectorAll('button[data-hit]').forEach((btn, idx) => {
+      btn.onclick = hits[idx].action;
+    });
+  }
+  resBox.classList.remove('hidden');
+}
+
+function clearGlobalSearch() {
+  document.getElementById('global-search').value = '';
+  document.getElementById('search-results').classList.add('hidden');
+  document.getElementById('clear-search-btn').classList.add('hidden');
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#global-search') && !e.target.closest('#search-results')) {
+    document.getElementById('search-results').classList.add('hidden');
+  }
+});
+
+/* ============================================================================
+   5. VUE 1 : TABLEAU DE BORD (DASHBOARD)
+   ============================================================================ */
+
+function renderDashboard(container) {
+  const pct = getGlobalProgress();
+  const fcMastered = Object.values(state.flashcards).filter(v => v === 'mastered').length;
+  const fcReview = Object.values(state.flashcards).filter(v => v === 'review').length;
+
+  container.innerHTML = `
+    <div class="space-y-6">
+      <!-- Hero Banner -->
+      <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 text-white p-6 sm:p-8 border border-slate-800 shadow-xl">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div class="space-y-2 max-w-2xl">
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              🐧 Programme Complet Bachelor CPI
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Administration Système Linux</h1>
+            <p class="text-sm sm:text-base text-slate-300">
+              Maîtrisez Bash, les permissions UGO/SUID/SGID/Sticky/ACL, les inodes &amp; liens, SSH/SCP, RAID logiciel et LVM pour réussir votre examen et votre TP.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2.5 shrink-0">
+            <button onclick="startQuickExam()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors shadow-lg shadow-emerald-500/20">
+              🚀 Examen Blanc (20 Q)
+            </button>
+            <button onclick="navigate('tools', 'chmod')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/15 transition-colors">
+              🧮 Calculateurs Linux
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Progression générale</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">${pct}%</span>
+          </div>
+          <div class="mt-2.5 w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div>
+          </div>
+        </div>
+
+        <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Modules maîtrisés</div>
+          <div class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">${state.masteredModules.length} <span class="text-base font-medium text-slate-400">/ ${MODULES.length}</span></div>
+          <div class="mt-1 text-xs text-slate-500">Fiches de synthèse validées</div>
+        </div>
+
+        <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Flashcards acquises</div>
+          <div class="mt-2 text-2xl sm:text-3xl font-extrabold text-cyan-600 dark:text-cyan-400">${fcMastered} <span class="text-base font-medium text-slate-400">/ ${FLASHCARDS.length}</span></div>
+          <div class="mt-1 text-xs ${fcReview > 0 ? 'text-amber-500 font-medium' : 'text-slate-500'}">${fcReview > 0 ? `${fcReview} carte(s) à revoir` : 'Aucune carte en attente'}</div>
+        </div>
+
+        <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Meilleur score Quiz</div>
+          <div class="mt-2 text-2xl sm:text-3xl font-extrabold text-amber-500">${state.bestQuizScore}%</div>
+          <div class="mt-1 text-xs text-slate-500">Note : ${(state.bestQuizScore / 5).toFixed(1)} / 20</div>
+        </div>
+      </div>
+
+      <!-- Quick Shortcuts -->
+      ${fcReview > 0 ? `
+      <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="text-xl">🔁</span>
+          <div class="text-sm">
+            <strong class="text-amber-700 dark:text-amber-300">Vous avez ${fcReview} flashcard(s) marquée(s) « À revoir ».</strong>
+            <span class="text-slate-600 dark:text-slate-400 block sm:inline"> Une session rapide permet d'ancrer durablement ces notions.</span>
+          </div>
+        </div>
+        <button onclick="navigate('flashcards', 'review')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 shrink-0 transition-colors">
+          Réviser maintenant
+        </button>
+      </div>` : ''}
+
+      <!-- Modules Grid -->
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">Programme des 8 Modules</h2>
+          <span class="text-xs text-slate-500">Cliquez sur un module pour ouvrir sa fiche</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${MODULES.map(m => {
+            const isMastered = state.masteredModules.includes(m.id);
+            const modFcs = FLASHCARDS.filter(f => f.mod === m.id);
+            const modFcDone = modFcs.filter(f => state.flashcards[f.id] === 'mastered').length;
+            const modPct = Math.round(((isMastered ? 1 : 0) * 50) + ((modFcDone / Math.max(1, modFcs.length)) * 50));
+            return `
+              <div class="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 transition-all flex flex-col justify-between gap-4">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${m.code}</span>
+                    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
+                      isMastered
+                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                    }">${isMastered ? '✓ Maîtrisé' : 'En cours'}</span>
+                  </div>
+                  <h3 class="font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors cursor-pointer" onclick="navigate('modules', ${m.id})">${m.title}</h3>
+                  <p class="mt-1 text-xs text-slate-500 dark:text-slate-400 line-clamp-2">${m.short}</p>
+                </div>
+
+                <div>
+                  <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1.5">
+                    <span>Avancement module</span>
+                    <span class="font-semibold">${modPct}%</span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mb-3.5">
+                    <div class="h-full bg-gradient-to-r from-emerald-500 to-cyan-500 rounded-full" style="width:${modPct}%"></div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button onclick="navigate('modules', ${m.id})" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500 hover:text-white dark:hover:bg-emerald-600 text-slate-700 dark:text-slate-200 transition-colors">Fiche</button>
+                    <button onclick="navigate('flashcards', ${m.id})" class="py-1.5 px-3 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-cyan-500 hover:text-white text-slate-700 dark:text-slate-200 transition-colors">Cartes (${modFcDone}/${modFcs.length})</button>
+                    <button onclick="startModuleQuiz(${m.id})" class="py-1.5 px-3 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-700 dark:text-slate-200 transition-colors">Quiz</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ============================================================================
+   6. VUE 2 : FICHES DE SYNTHÈSE (8 MODULES)
+   ============================================================================ */
+
+function renderModules(container) {
+  const mod = MODULES.find(m => m.id === activeModuleId) || MODULES[0];
+  const isMastered = state.masteredModules.includes(mod.id);
+
+  container.innerHTML = `
+    <div class="space-y-6">
+      <!-- Module Selector Pills -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-2">
+        ${MODULES.map(m => {
+          const active = m.id === mod.id;
+          const done = state.masteredModules.includes(m.id);
+          return `
+            <button onclick="activeModuleId=${m.id}; renderCurrentView();" class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
+              active
+                ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-emerald-500/50'
+            }">
+              ${done ? '✓ ' : ''}${m.code}
+            </button>
+          `;
+        }).join('')}
+      </div>
+
+      <!-- Sheet Card -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+        <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/70 dark:bg-slate-900/50">
+          <div>
+            <div class="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 mb-1">${mod.code} — FICHE DE SYNTHÈSE</div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">${mod.title}</h1>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="toggleModuleMastered(${mod.id})" class="px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
+              isMastered
+                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+                : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+            }">
+              ${isMastered ? '✓ Module maîtrisé' : 'Marquer comme maîtrisé'}
+            </button>
+          </div>
+        </div>
+
+        <div class="p-6 sm:p-8 sheet-content text-sm sm:text-[15px] text-slate-700 dark:text-slate-300">
+          ${mod.content}
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="px-6 py-4 bg-slate-50 dark:bg-slate-950/50 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button onclick="navigate('flashcards', ${mod.id})" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-cyan-500/15 text-cyan-700 dark:text-cyan-400 hover:bg-cyan-500/25 transition-colors">🃏 Flashcards du module</button>
+            <button onclick="startModuleQuiz(${mod.id})" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-400 hover:bg-amber-500/25 transition-colors">📝 Quiz du module</button>
+          </div>
+          <div class="flex items-center gap-2">
+            ${mod.id > 1 ? `<button onclick="activeModuleId=${mod.id - 1}; renderCurrentView(); window.scrollTo({top:0,behavior:'smooth'});" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700">← Précédent</button>` : ''}
+            ${mod.id < MODULES.length ? `<button onclick="activeModuleId=${mod.id + 1}; renderCurrentView(); window.scrollTo({top:0,behavior:'smooth'});" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90">Suivant →</button>` : ''}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Hydrate copyable terminal blocks
+  container.querySelectorAll('.code-block').forEach(el => {
+    const code = el.getAttribute('data-code') || '';
+    el.className = 'my-3 rounded-xl overflow-hidden border border-slate-800 bg-slate-950 text-slate-100';
+    el.innerHTML = `
+      <div class="flex items-center justify-between px-3.5 py-1.5 bg-slate-900 border-b border-slate-800">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500/70"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-500/70"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/70"></span>
+          <span class="ml-2 text-[11px] font-mono text-slate-400">bash</span>
+        </div>
+        <button class="copy-code-btn text-[11px] font-medium px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors">Copier</button>
+      </div>
+      <pre class="p-3.5 text-xs sm:text-[13px] font-mono overflow-x-auto leading-relaxed text-emerald-300"><code>${escapeHtml(code)}</code></pre>
+    `;
+    el.querySelector('.copy-code-btn').onclick = () => copyText(code);
+  });
+}
+
+function toggleModuleMastered(id) {
+  const idx = state.masteredModules.indexOf(id);
+  if (idx >= 0) {
+    state.masteredModules.splice(idx, 1);
+    showToast('Module marqué « En cours ».');
+  } else {
+    state.masteredModules.push(id);
+    showToast('Bravo ! Module marqué comme maîtrisé.');
+  }
+  saveState();
+  renderCurrentView();
+}
+
+/* ============================================================================
+   7. VUE 3 : FLASHCARDS RECTO-VERSO 3D
+   ============================================================================ */
+
+function initFlashcardsList() {
+  if (fcFilter === 'all') {
+    fcList = [...FLASHCARDS];
+  } else if (fcFilter === 'review') {
+    fcList = FLASHCARDS.filter(f => state.flashcards[f.id] === 'review');
+  } else {
+    fcList = FLASHCARDS.filter(f => f.mod === Number(fcFilter));
+  }
+  fcIndex = 0;
+  fcFlipped = false;
+}
+
+function renderFlashcards(container) {
+  const card = fcList[fcIndex];
+  const reviewCount = Object.values(state.flashcards).filter(v => v === 'review').length;
+
+  container.innerHTML = `
+    <div class="space-y-6 max-w-3xl mx-auto">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">Flashcards 3D</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Cliquez sur la carte ou appuyez sur <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-xs font-mono">Espace</kbd> pour retourner.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select onchange="fcFilter=this.value; initFlashcardsList(); renderCurrentView();" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="all" ${fcFilter === 'all' ? 'selected' : ''}>Tous les modules (${FLASHCARDS.length})</option>
+            <option value="review" ${fcFilter === 'review' ? 'selected' : ''}>Uniquement À revoir (${reviewCount})</option>
+            ${MODULES.map(m => `<option value="${m.id}" ${String(fcFilter) === String(m.id) ? 'selected' : ''}>${m.code} — ${m.title.slice(0, 28)}...</option>`).join('')}
+          </select>
+          <button onclick="shuffleFlashcards()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors" title="Mélanger">🔀 Mélanger</button>
+        </div>
+      </div>
+
+      ${!card ? `
+        <div class="p-12 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-3">
+          <div class="text-4xl">🎉</div>
+          <h3 class="text-lg font-bold">Aucune carte dans ce filtre !</h3>
+          <p class="text-sm text-slate-500">Vous n'avez aucune carte marquée « À revoir » pour le moment.</p>
+          <button onclick="fcFilter='all'; initFlashcardsList(); renderCurrentView();" class="mt-2 px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white">Voir toutes les cartes</button>
+        </div>
+      ` : `
+        <!-- Progress Counter -->
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Carte <strong>${fcIndex + 1}</strong> sur <strong>${fcList.length}</strong> — Module ${card.mod}</span>
+          <span class="px-2.5 py-0.5 rounded-full ${
+            state.flashcards[card.id] === 'mastered' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' :
+            state.flashcards[card.id] === 'review' ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400' :
+            'bg-slate-200 dark:bg-slate-800 text-slate-500'
+          }">
+            ${state.flashcards[card.id] === 'mastered' ? '✓ Maîtrisée' : state.flashcards[card.id] === 'review' ? '↻ À revoir' : 'Non évaluée'}
+          </span>
+        </div>
+
+        <!-- 3D Flip Card -->
+        <div class="perspective-1000 h-72 sm:h-80 cursor-pointer select-none" onclick="flipCard()">
+          <div id="fc-inner" class="flip-card-inner ${fcFlipped ? 'is-flipped' : ''}">
+            <!-- Front -->
+            <div class="flip-card-face rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 shadow-lg p-6 sm:p-10 flex flex-col items-center justify-center text-center">
+              <span class="text-[11px] font-mono uppercase tracking-widest text-emerald-600 dark:text-emerald-400 mb-4">Question — MOD-0${card.mod}</span>
+              <p class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug">${escapeHtml(card.q)}</p>
+              <span class="mt-6 text-xs text-slate-400">Cliquer pour révéler la réponse</span>
+            </div>
+            <!-- Back -->
+            <div class="flip-card-face flip-card-back rounded-2xl bg-gradient-to-br from-slate-900 to-emerald-950 border-2 border-emerald-500/40 shadow-lg p-6 sm:p-10 flex flex-col items-center justify-center text-center text-white">
+              <span class="text-[11px] font-mono uppercase tracking-widest text-emerald-400 mb-4">Réponse</span>
+              <p class="text-base sm:text-lg font-medium leading-relaxed text-slate-100">${escapeHtml(card.a)}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Evaluation & Navigation Controls -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <button onclick="prevCard()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">← Précédente</button>
+            <button onclick="nextCard()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Suivante →</button>
+          </div>
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <button onclick="rateCard('review')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 border border-amber-500/30 transition-colors">↻ À revoir</button>
+            <button onclick="rateCard('mastered')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">✓ Maîtrisée</button>
+          </div>
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function flipCard() {
+  fcFlipped = !fcFlipped;
+  const el = document.getElementById('fc-inner');
+  if (el) el.classList.toggle('is-flipped', fcFlipped);
+}
+function nextCard() {
+  if (!fcList.length) return;
+  fcIndex = (fcIndex + 1) % fcList.length;
+  fcFlipped = false;
+  renderCurrentView();
+}
+function prevCard() {
+  if (!fcList.length) return;
+  fcIndex = (fcIndex - 1 + fcList.length) % fcList.length;
+  fcFlipped = false;
+  renderCurrentView();
+}
+function shuffleFlashcards() {
+  for (let i = fcList.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [fcList[i], fcList[j]] = [fcList[j], fcList[i]];
+  }
+  fcIndex = 0;
+  fcFlipped = false;
+  showToast('Flashcards mélangées !');
+  renderCurrentView();
+}
+function rateCard(status) {
+  const card = fcList[fcIndex];
+  if (!card) return;
+  state.flashcards[card.id] = status;
+  saveState();
+  if (fcFilter === 'review' && status === 'mastered') {
+    fcList.splice(fcIndex, 1);
+    if (fcIndex >= fcList.length) fcIndex = 0;
+  } else {
+    fcIndex = (fcIndex + 1) % fcList.length;
+  }
+  fcFlipped = false;
+  renderCurrentView();
+}
+
+// Keyboard shortcuts for flashcards
+document.addEventListener('keydown', (e) => {
+  if (currentView !== 'flashcards' || document.activeElement.tagName === 'INPUT') return;
+  if (e.code === 'Space') { e.preventDefault(); flipCard(); }
+  else if (e.code === 'ArrowRight') nextCard();
+  else if (e.code === 'ArrowLeft') prevCard();
+});
+
+/* ============================================================================
+   8. VUE 4 : MODE QUIZ INTERACTIF & EXAMEN BLANC
+   ============================================================================ */
+
+function startQuickExam() {
+  startQuizSession('all', 20);
+  navigate('quiz');
+}
+
+function startModuleQuiz(modId) {
+  startQuizSession(String(modId), 99);
+  navigate('quiz');
+}
+
+function startQuizSession(modFilter, count) {
+  let pool = modFilter === 'all'
+    ? [...QUIZ_QUESTIONS]
+    : QUIZ_QUESTIONS.filter(q => q.mod === Number(modFilter));
+  // Shuffle pool
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  quizQuestions = pool.slice(0, Math.min(count, pool.length));
+  quizIdx = 0;
+  quizAnswers = [];
+  quizActive = true;
+  quizFinished = false;
+}
+
+function renderQuiz(container) {
+  if (!quizActive && !quizFinished) {
+    container.innerHTML = `
+      <div class="max-w-3xl mx-auto space-y-6">
+        <div>
+          <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">Mode Quiz &amp; Examen Blanc</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Testez vos connaissances avec correction immédiate et explications détaillées.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <button onclick="startQuizSession('all', 15); renderCurrentView();" class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500 text-left transition-all">
+            <div class="text-2xl mb-2">⚡</div>
+            <div class="font-bold text-slate-900 dark:text-white">Sprint 15 Questions</div>
+            <div class="text-xs text-slate-500 mt-1">Tous modules mélangés</div>
+          </button>
+          <button onclick="startQuizSession('all', 25); renderCurrentView();" class="p-5 rounded-2xl bg-gradient-to-br from-emerald-600 to-cyan-600 text-white text-left shadow-lg shadow-emerald-500/20 hover:opacity-95 transition-all">
+            <div class="text-2xl mb-2">🎓</div>
+            <div class="font-bold">Examen Blanc (25 Q)</div>
+            <div class="text-xs text-emerald-100 mt-1">Conditions d'évaluation Bachelor</div>
+          </button>
+          <button onclick="startQuizSession('all', 99); renderCurrentView();" class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-500 text-left transition-all">
+            <div class="text-2xl mb-2">🔥</div>
+            <div class="font-bold text-slate-900 dark:text-white">Intégrale (${QUIZ_QUESTIONS.length} Q)</div>
+            <div class="text-xs text-slate-500 mt-1">Toutes les questions du cours</div>
+          </button>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Ou réviser un module spécifique :</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${MODULES.map(m => {
+              const cnt = QUIZ_QUESTIONS.filter(q => q.mod === m.id).length;
+              return `
+                <button onclick="startQuizSession('${m.id}', 99); renderCurrentView();" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium bg-slate-50 dark:bg-slate-800/70 hover:bg-emerald-500/15 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors text-left">
+                  <span class="truncate pr-2"><strong>${m.code}</strong> — ${m.title}</span>
+                  <span class="shrink-0 px-2 py-0.5 rounded bg-white dark:bg-slate-900 text-slate-500">${cnt} Q</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (quizFinished) {
+    const total = quizAnswers.length;
+    const good = quizAnswers.filter(a => a.correct).length;
+    const pct = Math.round((good / Math.max(1, total)) * 100);
+    const note20 = ((good / Math.max(1, total)) * 20).toFixed(1);
+
+    // Breakdown by module
+    const byMod = {};
+    quizAnswers.forEach(a => {
+      if (!byMod[a.mod]) byMod[a.mod] = { good: 0, total: 0 };
+      byMod[a.mod].total++;
+      if (a.correct) byMod[a.mod].good++;
+    });
+
+    container.innerHTML = `
+      <div class="max-w-2xl mx-auto space-y-6">
+        <div class="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-4">
+          <div class="text-5xl">${pct >= 80 ? '🏆' : pct >= 50 ? '👍' : '📚'}</div>
+          <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">Résultat du Quiz</h1>
+          <div class="flex items-center justify-center gap-6 py-2">
+            <div>
+              <div class="text-4xl font-extrabold text-emerald-600 dark:text-emerald-400">${note20} <span class="text-lg text-slate-400">/ 20</span></div>
+              <div class="text-xs text-slate-500 mt-1">${good} bonnes réponses sur ${total} (${pct}%)</div>
+            </div>
+          </div>
+
+          <div class="text-left pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Détail par module</h3>
+            ${Object.entries(byMod).map(([mId, stat]) => {
+              const m = MODULES.find(x => x.id === Number(mId));
+              const mp = Math.round((stat.good / stat.total) * 100);
+              return `
+                <div class="flex items-center justify-between text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+                  <span class="font-medium truncate pr-3">${m ? `${m.code} — ${m.title}` : `Module ${mId}`}</span>
+                  <span class="font-bold shrink-0 ${mp >= 75 ? 'text-emerald-500' : mp >= 50 ? 'text-amber-500' : 'text-rose-500'}">${stat.good}/${stat.total} (${mp}%)</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="pt-4 flex flex-wrap justify-center gap-3">
+            <button onclick="quizActive=false; quizFinished=false; renderCurrentView();" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">Nouveau Quiz</button>
+            <button onclick="navigate('dashboard')" class="px-5 py-2.5 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">Retour au Tableau de bord</button>
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // Active question
+  const q = quizQuestions[quizIdx];
+  const answered = quizAnswers[quizIdx];
+  const pct = Math.round(((quizIdx + (answered ? 1 : 0)) / quizQuestions.length) * 100);
+
+  container.innerHTML = `
+    <div class="max-w-3xl mx-auto space-y-5">
+      <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+        <span>Question <strong>${quizIdx + 1}</strong> / ${quizQuestions.length} — <span class="font-mono text-emerald-600 dark:text-emerald-400">MOD-0${q.mod}</span></span>
+        <button onclick="quizActive=false; renderCurrentView();" class="text-rose-500 hover:underline">Quitter le quiz</button>
+      </div>
+      <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+        <div class="h-full bg-emerald-500 transition-all duration-300" style="width:${pct}%"></div>
+      </div>
+
+      <div class="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6 shadow-sm">
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug">${escapeHtml(q.q)}</h2>
+
+        <div class="space-y-3">
+          ${q.opts.map((opt, idx) => {
+            let cls = 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-emerald-500';
+            if (answered) {
+              if (idx === q.ans) cls = 'bg-emerald-500/15 border-emerald-500 text-emerald-800 dark:text-emerald-200 font-semibold';
+              else if (idx === answered.selected && !answered.correct) cls = 'bg-rose-500/15 border-rose-500 text-rose-800 dark:text-rose-200';
+              else cls = 'opacity-50 border-slate-200 dark:border-slate-800';
+            }
+            return `
+              <button ${answered ? 'disabled' : `onclick="selectQuizAnswer(${idx})"`} class="w-full text-left p-4 rounded-xl border text-sm transition-all flex items-start gap-3 ${cls}">
+                <span class="w-6 h-6 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 flex items-center justify-center text-xs font-mono font-bold shrink-0">${String.fromCharCode(65 + idx)}</span>
+                <span class="pt-0.5">${escapeHtml(opt)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        ${answered ? `
+          <div class="p-4 rounded-xl text-sm ${answered.correct ? 'bg-emerald-500/10 border border-emerald-500/30' : 'bg-rose-500/10 border border-rose-500/30'}">
+            <div class="font-bold mb-1 ${answered.correct ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+              ${answered.correct ? '✓ Bonne réponse !' : '✗ Mauvaise réponse'}
+            </div>
+            <p class="text-slate-700 dark:text-slate-300">${escapeHtml(q.exp)}</p>
+          </div>
+          <div class="flex justify-end">
+            <button onclick="nextQuizQuestion()" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">
+              ${quizIdx + 1 < quizQuestions.length ? 'Question suivante →' : 'Voir mon résultat 🏆'}
+            </button>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function selectQuizAnswer(idx) {
+  const q = quizQuestions[quizIdx];
+  quizAnswers[quizIdx] = { qId: q.id, mod: q.mod, selected: idx, correct: idx === q.ans };
+  renderCurrentView();
+}
+
+function nextQuizQuestion() {
+  if (quizIdx + 1 < quizQuestions.length) {
+    quizIdx++;
+  } else {
+    quizFinished = true;
+    quizActive = false;
+    const good = quizAnswers.filter(a => a.correct).length;
+    const pct = Math.round((good / Math.max(1, quizAnswers.length)) * 100);
+    if (pct > state.bestQuizScore) state.bestQuizScore = pct;
+    saveState();
+  }
+  renderCurrentView();
+}
+
+/* ============================================================================
+   9. VUE 5 : OUTILS INTERACTIFS (CHMOD/UMASK, RAID/MDADM, MEMO EXPRESS)
+   ============================================================================ */
+
+// Tool states
+let chmodState = { type: 'd', suid: false, sgid: true, sticky: false, ur: true, uw: true, ux: true, gr: true, gw: true, gx: true, or: true, ow: false, ox: true };
+let umaskVal = '027';
+let raidState = { level: '5', disks: 4, size: 500, spares: 1 };
+let cheatCat = 'Tous';
+let cheatQuery = '';
+
+function renderTools(container) {
+  container.innerHTML = `
+    <div class="space-y-6">
+      <div>
+        <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white">Calculateurs &amp; Outils Linux</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Simulateurs interactifs pour vérifier vos droits, vos grappes RAID et retrouver vos commandes.</p>
+      </div>
+
+      <!-- Tool Tabs -->
+      <div class="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <button onclick="activeToolTab='chmod'; renderCurrentView();" class="px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${activeToolTab === 'chmod' ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'}">🔐 Chmod (4 chiffres) &amp; Umask</button>
+        <button onclick="activeToolTab='raid'; renderCurrentView();" class="px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${activeToolTab === 'raid' ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'}">💾 Calculateur RAID &amp; mdadm</button>
+        <button onclick="activeToolTab='memo'; renderCurrentView();" class="px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${activeToolTab === 'memo' ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'}">⚡ Mémo Commandes Express</button>
+      </div>
+
+      <div id="tool-body"></div>
+    </div>
+  `;
+
+  const body = document.getElementById('tool-body');
+  if (activeToolTab === 'chmod') renderChmodTool(body);
+  else if (activeToolTab === 'raid') renderRaidTool(body);
+  else renderMemoTool(body);
+}
+
+function renderChmodTool(body) {
+  const s = chmodState;
+  const spec = (s.suid ? 4 : 0) + (s.sgid ? 2 : 0) + (s.sticky ? 1 : 0);
+  const u = (s.ur ? 4 : 0) + (s.uw ? 2 : 0) + (s.ux ? 1 : 0);
+  const g = (s.gr ? 4 : 0) + (s.gw ? 2 : 0) + (s.gx ? 1 : 0);
+  const o = (s.or ? 4 : 0) + (s.ow ? 2 : 0) + (s.ox ? 1 : 0);
+  const octal = `${spec}${u}${g}${o}`;
+
+  const uStr = (s.ur ? 'r' : '-') + (s.uw ? 'w' : '-') + (s.suid ? (s.ux ? 's' : 'S') : (s.ux ? 'x' : '-'));
+  const gStr = (s.gr ? 'r' : '-') + (s.gw ? 'w' : '-') + (s.sgid ? (s.gx ? 's' : 'S') : (s.gx ? 'x' : '-'));
+  const oStr = (s.or ? 'r' : '-') + (s.ow ? 'w' : '-') + (s.sticky ? (s.ox ? 't' : 'T') : (s.ox ? 'x' : '-'));
+  const lsStr = `${s.type}${uStr}${gStr}${oStr}`;
+  const hasUpperWarning = lsStr.includes('S') || lsStr.includes('T');
+
+  const cmdOctal = `chmod ${octal} ${s.type === 'd' ? '/chemin/dossier' : 'fichier'}`;
+
+  // Umask calc
+  const cleanMask = /^[0-7]{3}$/.test(umaskVal) ? umaskVal : '022';
+  const mInt = parseInt(cleanMask, 8);
+  const dirPerm = (0o777 & ~mInt).toString(8).padStart(3, '0');
+  const filePerm = (0o666 & ~mInt).toString(8).padStart(3, '0');
+  const octToSym = (oct) => oct.split('').map(d => {
+    const n = parseInt(d, 10);
+    return (n & 4 ? 'r' : '-') + (n & 2 ? 'w' : '-') + (n & 1 ? 'x' : '-');
+  }).join('');
+
+  body.innerHTML = `
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Chmod 4 digits -->
+      <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-slate-900 dark:text-white">Calculateur Chmod (4 chiffres)</h2>
+          <div class="flex rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 text-xs">
+            <button onclick="chmodState.type='d'; renderCurrentView();" class="px-3 py-1 font-semibold ${s.type === 'd' ? 'bg-emerald-600 text-white' : 'bg-slate-50 dark:bg-slate-800'}">Dossier (d)</button>
+            <button onclick="chmodState.type='-'; renderCurrentView();" class="px-3 py-1 font-semibold ${s.type === '-' ? 'bg-emerald-600 text-white' : 'bg-slate-50 dark:bg-slate-800'}">Fichier (-)</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-2">
+            <div class="font-bold text-amber-600 dark:text-amber-400">Spécial (${spec})</div>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" ${s.suid ? 'checked' : ''} onchange="chmodState.suid=this.checked; renderCurrentView();" class="accent-emerald-500"> SUID (4)</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" ${s.sgid ? 'checked' : ''} onchange="chmodState.sgid=this.checked; renderCurrentView();" class="accent-emerald-500"> SGID (2)</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" ${s.sticky ? 'checked' : ''} onchange="chmodState.sticky=this.checked; renderCurrentView();" class="accent-emerald-500"> Sticky (1)</label>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-2">
+            <div class="font-bold text-emerald-600 dark:text-emerald-400">User (${u})</div>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" ${s.ur ? 'checked' : ''} onchange="chmodState.ur=this.checked; renderCurrentView();" class="accent-emerald-500"> Read (4)</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" ${s.uw ? 'checked' : ''} onchange="chmodState.uw=this.checked; renderCurrentView();" class="accent-emerald-500"> Write (2)</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" ${s.ux ? 'checked' : ''} onchange="chmodState.ux=this.checked; renderCurrentView();" class="accent-emerald-500"> Exec (1)</label>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-2">
+            <div class="font-bold text-cyan-600 dark:text-cyan-400">Group (${g})</div>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" ${s.gr ? 'checked' : ''} onchange="chmodState.gr=this.checked; renderCurrentView();" class="accent-emerald-500"> Read (4)</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" ${s.gw ? 'checked' : ''} onchange="chmodState.gw=this.checked; renderCurrentView();" class="accent-emerald-500"> Write (2)</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" ${s.gx ? 'checked' : ''} onchange="chmodState.gx=this.checked; renderCurrentView();" class="accent-emerald-500"> Exec (1)</label>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-2">
+            <div class="font-bold text-slate-600 dark:text-slate-300">Others (${o})</div>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" ${s.or ? 'checked' : ''} onchange="chmodState.or=this.checked; renderCurrentView();" class="accent-emerald-500"> Read (4)</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" ${s.ow ? 'checked' : ''} onchange="chmodState.ow=this.checked; renderCurrentView();" class="accent-emerald-500"> Write (2)</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" ${s.ox ? 'checked' : ''} onchange="chmodState.ox=this.checked; renderCurrentView();" class="accent-emerald-500"> Exec (1)</label>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-950 text-white font-mono space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-slate-400">Affichage ls -ld :</span>
+            <span class="text-lg font-bold text-emerald-400 tracking-wider">${lsStr}</span>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+            <code class="text-xs text-cyan-300">${cmdOctal}</code>
+            <button onclick="copyText('${cmdOctal}')" class="text-[11px] px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Copier</button>
+          </div>
+        </div>
+
+        ${hasUpperWarning ? `
+          <div class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-600 dark:text-rose-400">
+            <strong>⚠️ Alerte Majuscule (S / T) :</strong> Un droit spécial est actif sans le droit d'exécution (<code>x</code>) correspondant !
+          </div>
+        ` : ''}
+      </div>
+
+      <!-- Umask Simulator -->
+      <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5">
+        <h2 class="font-bold text-slate-900 dark:text-white">Simulateur Umask</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Le <code>umask</code> retire des bits aux bases maximales du noyau : <strong>777</strong> pour un dossier et <strong>666</strong> pour un fichier.</p>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="text" maxlength="3" value="${escapeHtml(umaskVal)}" oninput="umaskVal=this.value; renderCurrentView();" class="w-24 px-3 py-2 rounded-xl font-mono text-sm font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-center" />
+          ${['022', '002', '027', '077'].map(v => `
+            <button onclick="umaskVal='${v}'; renderCurrentView();" class="px-3 py-2 rounded-xl text-xs font-mono font-semibold ${cleanMask === v ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${v}</button>
+          `).join('')}
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+            <div class="text-xs text-slate-500 mb-1">Nouveau Dossier (base 777)</div>
+            <div class="text-2xl font-mono font-extrabold text-emerald-600 dark:text-emerald-400">${dirPerm}</div>
+            <div class="text-xs font-mono text-slate-600 dark:text-slate-300 mt-1">d${octToSym(dirPerm)}</div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+            <div class="text-xs text-slate-500 mb-1">Nouveau Fichier (base 666)</div>
+            <div class="text-2xl font-mono font-extrabold text-cyan-600 dark:text-cyan-400">${filePerm}</div>
+            <div class="text-xs font-mono text-slate-600 dark:text-slate-300 mt-1">-${octToSym(filePerm)}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderRaidTool(body) {
+  const r = raidState;
+  const N = Number(r.disks);
+  const C = Number(r.size);
+  const S = Number(r.spares);
+
+  let usable = 0, lossPct = 0, tol = '', perf = '', valid = true, err = '';
+
+  if (r.level === '0') {
+    if (N < 2) { valid = false; err = 'RAID 0 nécessite au minimum 2 disques.'; }
+    usable = N * C; lossPct = 0; tol = '0 disque (perte totale)'; perf = 'Lecture +++ / Écriture +++';
+  } else if (r.level === '1') {
+    if (N < 2) { valid = false; err = 'RAID 1 nécessite au minimum 2 disques.'; }
+    usable = C; lossPct = Math.round((1 - 1 / N) * 100); tol = `${N - 1} disque(s)`; perf = 'Lecture ++ / Écriture +';
+  } else if (r.level === '5') {
+    if (N < 3) { valid = false; err = 'RAID 5 nécessite au minimum 3 disques.'; }
+    usable = (N - 1) * C; lossPct = Math.round((1 / N) * 100); tol = '1 disque (Parité XOR)'; perf = 'Lecture +++ / Écriture ++';
+  } else if (r.level === '10' || r.level === '01') {
+    if (N < 4 || N % 2 !== 0) { valid = false; err = `RAID ${r.level} nécessite un nombre PAIR ≥ 4 disques.`; }
+    usable = (N / 2) * C; lossPct = 50; tol = `1 à ${N / 2} disque(s) selon paire`; perf = 'Lecture ++ / Écriture ++';
+  }
+
+  const letters = 'bcdefghijklmno'.split('');
+  const devList = letters.slice(0, N + S).map(l => `/dev/sd${l}`).join(' ');
+  const mdadmCmd = `mdadm --create /dev/md0 --level=${r.level} --raid-devices=${N}${S > 0 ? ` --spare-devices=${S}` : ''} ${devList}`;
+
+  body.innerHTML = `
+    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1.5">Niveau RAID</label>
+          <select onchange="raidState.level=this.value; renderCurrentView();" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold">
+            <option value="0" ${r.level === '0' ? 'selected' : ''}>RAID 0 (Striping)</option>
+            <option value="1" ${r.level === '1' ? 'selected' : ''}>RAID 1 (Mirroring)</option>
+            <option value="5" ${r.level === '5' ? 'selected' : ''}>RAID 5 (Parité XOR)</option>
+            <option value="10" ${r.level === '10' ? 'selected' : ''}>RAID 10 (1+0)</option>
+            <option value="01" ${r.level === '01' ? 'selected' : ''}>RAID 01 (0+1)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1.5">Disques actifs (N)</label>
+          <input type="number" min="2" max="12" value="${N}" onchange="raidState.disks=Math.max(2,Math.min(12,Number(this.value))); renderCurrentView();" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1.5">Taille min disque (Go)</label>
+          <input type="number" min="10" max="20000" step="50" value="${C}" onchange="raidState.size=Math.max(10,Number(this.value)); renderCurrentView();" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1.5">Disques Spare</label>
+          <input type="number" min="0" max="2" value="${S}" onchange="raidState.spares=Math.max(0,Math.min(2,Number(this.value))); renderCurrentView();" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono font-bold" />
+        </div>
+      </div>
+
+      ${!valid ? `
+        <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-sm text-rose-600 dark:text-rose-400 font-medium">⚠️ ${err}</div>
+      ` : `
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+            <div class="text-xs text-slate-500">Capacité utilisable</div>
+            <div class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">${usable >= 1000 ? (usable / 1000).toFixed(2) + ' To' : usable + ' Go'}</div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+            <div class="text-xs text-slate-500">Espace perdu</div>
+            <div class="text-2xl font-extrabold text-amber-500 mt-1">${lossPct}%</div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+            <div class="text-xs text-slate-500">Tolérance de panne</div>
+            <div class="text-sm font-bold text-slate-900 dark:text-white mt-2">${tol}</div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+            <div class="text-xs text-slate-500">Performances</div>
+            <div class="text-sm font-bold text-cyan-600 dark:text-cyan-400 mt-2">${perf}</div>
+          </div>
+        </div>
+
+        <!-- Visual Disk Representation -->
+        <div class="flex flex-wrap gap-2">
+          ${Array.from({ length: N }).map((_, i) => `
+            <div class="px-3 py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-xs font-mono text-center">
+              <div class="font-bold text-emerald-600 dark:text-emerald-400">/dev/sd${letters[i]}</div>
+              <div class="text-[10px] text-slate-500">${C} Go (${r.level === '5' ? 'Data+XOR' : r.level === '1' ? 'Miroir' : 'Stripe'})</div>
+            </div>
+          `).join('')}
+          ${Array.from({ length: S }).map((_, i) => `
+            <div class="px-3 py-2 rounded-xl border border-dashed border-amber-500/50 bg-amber-500/10 text-xs font-mono text-center">
+              <div class="font-bold text-amber-600 dark:text-amber-400">/dev/sd${letters[N + i]}</div>
+              <div class="text-[10px] text-slate-500">SPARE</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Generated mdadm command -->
+        <div class="p-4 rounded-xl bg-slate-950 text-white font-mono">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs text-slate-400">Commande mdadm générée :</span>
+            <button onclick="copyText('${mdadmCmd}')" class="text-[11px] px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Copier</button>
+          </div>
+          <code class="text-xs text-emerald-300 break-all">${mdadmCmd}</code>
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function renderMemoTool(body) {
+  const cats = ['Tous', 'Shell', 'Fichiers', 'Droits', 'Liens', 'SSH/SCP', 'RAID/LVM', 'Paquets', 'Matériel'];
+  const filtered = CHEATSHEET.filter(item => {
+    const matchCat = cheatCat === 'Tous' || item.cat === cheatCat;
+    const q = cheatQuery.toLowerCase();
+    const matchQ = !q || item.cmd.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q) || item.cat.toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+
+  body.innerHTML = `
+    <div class="space-y-4">
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input type="text" value="${escapeHtml(cheatQuery)}" oninput="cheatQuery=this.value; renderMemoTool(document.getElementById('tool-body'));" placeholder="Filtrer une commande..." class="flex-1 px-4 py-2 rounded-xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+          ${cats.map(c => `
+            <button onclick="cheatCat='${c}'; renderMemoTool(document.getElementById('tool-body'));" class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${cheatCat === c ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'}">${c}</button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div class="divide-y divide-slate-100 dark:divide-slate-800">
+          ${filtered.map(item => `
+            <div class="p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800/40">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">${item.cat}</span>
+                  <span class="text-xs text-slate-600 dark:text-slate-300">${escapeHtml(item.desc)}</span>
+                </div>
+                <code class="text-xs sm:text-[13px] font-mono text-emerald-600 dark:text-emerald-400 break-all">${escapeHtml(item.cmd)}</code>
+              </div>
+              <button onclick="copyText(${JSON.stringify(item.cmd).replace(/"/g, '&quot;')})" class="self-start sm:self-center shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-emerald-600 hover:text-white transition-colors">Copier</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ============================================================================
+   10. INITIALISATION
+   ============================================================================ */
+
+window.onload = function () {
+  applyTheme();
+  updateSidebarStats();
+  navigate('dashboard');
+};
+</script>
+</body>
+</html>
